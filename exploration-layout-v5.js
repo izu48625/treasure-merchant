@@ -446,7 +446,7 @@ function createLayout(model,image,options={}){
   model.drawAmbience(ctx,cam,SCALE,false,{...visual,hideZoneBanners:true});
  }
  return Object.freeze({
-  w,h,start,exit:fixedExit,fixedExit,isBasement:!!options.basement,isResearch:!!options.research,rooms,areas:rooms,authoredContainers:authored,
+  w,h,start,exit:fixedExit,fixedExit,isBasement:!!options.basement,isResearch:!!options.research&&!options.fortress,isFortress:!!options.fortress,rooms,areas:rooms,authoredContainers:authored,
   floorRects:[{x:0,y:0,w,h}],walls,fixtures:[],types,
   guardPosts,mapBlueprint,themeZones,themeAt,themeStyleAt,vaultKeycard,vaultGate,vaultHatch,basementKey,basementEntrance,escapeRoute,escapeShutters,escapeCoverShutters,escapeNiches,escapeCoverObjects,escapeCoverLaneCells,escapeLaneObjects,escapeShutterSolid,escapeBarrierSolid,nearestEscapePoint,drawEscapeShutters,rollContainers,validContainers,supplyTierForContainer,
   pickExit:()=>fixedExit,exitById:id=>id===fixedExit.id?fixedExit:null,
@@ -454,7 +454,7 @@ function createLayout(model,image,options={}){
   nextWaypoint,nearestWalkablePoint,drawScene
  });
 }
-let pending=null,basementPending=null,researchPending=null,researchDeepPending=null;
+let pending=null,basementPending=null,researchPending=null,researchDeepPending=null,fortressPending=null,fortressCorePending=null;
 async function loadResearchFloor(name){
  const paths=['maps/research/'+name+'.tmj?v=R6.94',base+'tiles/warehouse.tsj?v=R5.46',base+'tiles/kenney-interior.tsj?v=R5.83',base+'tiles/warehouse-industrial.tsj?v=R5.86'];
  const files=await Promise.all(paths.map(p=>fetch(p)));
@@ -462,7 +462,24 @@ async function loadResearchFloor(name){
  const [m,...tiles]=await Promise.all(files.map(f=>f.json()));
  return createLayout(root.TreasureTiledMap.createModel(m,tiles),null,{research:true,basement:name==='deep'});
 }
+async function loadFortressFloor(name){
+ const paths=['maps/fortress/'+name+'.tmj?v=R6.96',base+'tiles/warehouse.tsj?v=R5.46',base+'tiles/kenney-interior.tsj?v=R5.83',base+'tiles/warehouse-industrial.tsj?v=R5.86'];
+ const files=await Promise.all(paths.map(p=>fetch(p)));
+ if(files.some(f=>!f.ok))throw Error('Fortress map unavailable');
+ const [m,...tiles]=await Promise.all(files.map(f=>f.json()));
+ return createLayout(root.TreasureTiledMap.createModel(m,tiles),null,{research:true,fortress:true,basement:name==='core'});
+}
 root.TreasureIndoorLayoutV5={
+ loadFortress(){
+  if(fortressPending)return fortressPending;
+  fortressPending=loadFortressFloor('fortress').catch(e=>{fortressPending=null;throw e});
+  return fortressPending;
+ },
+ loadFortressCore(){
+  if(fortressCorePending)return fortressCorePending;
+  fortressCorePending=loadFortressFloor('core').catch(e=>{fortressCorePending=null;throw e});
+  return fortressCorePending;
+ },
  loadResearch(){
   if(researchPending)return researchPending;
   researchPending=loadResearchFloor('research').catch(e=>{researchPending=null;throw e});

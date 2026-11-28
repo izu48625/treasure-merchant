@@ -26,6 +26,8 @@ async function harness(randomOverride=null,clock=null){
  const basementMap=JSON.parse(read('maps/basement/basement.tmj'));
  const researchMap=JSON.parse(read('maps/research/research.tmj'));
  const researchDeepMap=JSON.parse(read('maps/research/deep.tmj'));
+ const fortressMap=JSON.parse(read('maps/fortress/fortress.tmj'));
+ const fortressCoreMap=JSON.parse(read('maps/fortress/core.tmj'));
  const tiles=JSON.parse(read('maps/indoor/tiles/warehouse.tsj'));
  const kenney=JSON.parse(read('maps/indoor/tiles/kenney-interior.tsj'));
  const industrial=JSON.parse(read('maps/indoor/tiles/warehouse-industrial.tsj'));
@@ -36,11 +38,13 @@ async function harness(randomOverride=null,clock=null){
   set src(url){this.url=url;queueMicrotask(()=>this.onload?.())}
  }
  new Function('window','fetch','Image',source)(
-  V5Window,async p=>({ok:true,json:async()=>p.startsWith('maps/indoor/indoor.tmj')?map:p.startsWith('maps/basement/basement.tmj')?basementMap:p.startsWith('maps/research/research.tmj')?researchMap:p.startsWith('maps/research/deep.tmj')?researchDeepMap:p.includes('kenney-interior.tsj')?kenney:p.includes('warehouse-industrial.tsj')?industrial:tiles}),Image);
+  V5Window,async p=>({ok:true,json:async()=>p.startsWith('maps/indoor/indoor.tmj')?map:p.startsWith('maps/basement/basement.tmj')?basementMap:p.startsWith('maps/research/research.tmj')?researchMap:p.startsWith('maps/research/deep.tmj')?researchDeepMap:p.startsWith('maps/fortress/fortress.tmj')?fortressMap:p.startsWith('maps/fortress/core.tmj')?fortressCoreMap:p.includes('kenney-interior.tsj')?kenney:p.includes('warehouse-industrial.tsj')?industrial:tiles}),Image);
  const layout=await V5Window.TreasureIndoorLayoutV5.load();
  const basementLayout=await V5Window.TreasureIndoorLayoutV5.loadBasement();
  const researchLayout=await V5Window.TreasureIndoorLayoutV5.loadResearch();
  const researchDeepLayout=await V5Window.TreasureIndoorLayoutV5.loadResearchDeep();
+ const fortressLayout=await V5Window.TreasureIndoorLayoutV5.loadFortress();
+ const fortressCoreLayout=await V5Window.TreasureIndoorLayoutV5.loadFortressCore();
  const state={inv:[],exploreArea:'mall',exploreEquip:{},exploreRun:null,bonusTickets:0};
  const dom=new Map();
  const documentEvents=new Map(),windowEvents=new Map(),rafQueue=[];
@@ -48,7 +52,7 @@ async function harness(randomOverride=null,clock=null){
   getElementById:id=>dom.get(id)||null,querySelector:selector=>dom.get(selector)||null,
   addEventListener:(name,handler)=>documentEvents.set(name,handler),hidden:false};
  const window={TreasureMallLayout:Mall,TreasureMallLayoutV3:MallV3,TreasureFacilityLayoutV4:MallV4,
-  TreasureIndoorLayoutV5:{load:()=>Promise.resolve(layout),loadBasement:()=>Promise.resolve(basementLayout),loadResearch:()=>Promise.resolve(researchLayout),loadResearchDeep:()=>Promise.resolve(researchDeepLayout)},TreasureReturnRoutes:require('../map-return-routes.js'),TreasureCombatRules:Combat,
+  TreasureIndoorLayoutV5:{load:()=>Promise.resolve(layout),loadBasement:()=>Promise.resolve(basementLayout),loadResearch:()=>Promise.resolve(researchLayout),loadResearchDeep:()=>Promise.resolve(researchDeepLayout),loadFortress:()=>Promise.resolve(fortressLayout),loadFortressCore:()=>Promise.resolve(fortressCoreLayout)},TreasureReturnRoutes:require('../map-return-routes.js'),TreasureCombatRules:Combat,
   TreasureEquipmentPilot:Equipment,TreasureMapItem:MapItem,TreasureCampaign:require('../campaign.js'),
   crypto:{randomUUID:()=>String(Math.random()).slice(2)},confirm:()=>true,
   addEventListener:(name,handler)=>windowEvents.set(name,handler),
@@ -72,7 +76,7 @@ async function harness(randomOverride=null,clock=null){
   Object.assign(Object.create(Math),randomOverride?{random:randomOverride}:{}),'explore',clock||Date,
   callback=>{rafQueue.push(callback);return rafQueue.length});
  await Promise.resolve();
- return {t:window.__v5test,layout,basementLayout,researchLayout,researchDeepLayout,state,received,dom,document,documentEvents,windowEvents,
+ return {t:window.__v5test,layout,basementLayout,researchLayout,researchDeepLayout,fortressLayout,fortressCoreLayout,state,received,dom,document,documentEvents,windowEvents,
   gameWindow:window,rafQueue,itemRarity:id=>itemMap.get(id)?.rarity,renderCount:()=>renders};
 }
 // R5.79: report diagnostics only from local observation, with no save-shape change.
@@ -11349,9 +11353,60 @@ test('R6.95 actual inventory gear can defeat both bosses and unlock MAP3 without
  assert.match(t.contents(),/攻撃加速/);
  select(1);assert.match(t.contents(),/MAP 2 研究施設/);
  action(1);assert.equal(state.campaign.cleared,2);assert.equal(state.campaign.last.won,true);
- assert.match(t.contents(),/MAP 3 最終探索施設の解放条件を達成/);
- assert.doesNotMatch(t.contents(),/data-explore="campaign-select" data-stage="2"/);
+ assert.match(t.contents(),/MAP 3 軍事要塞の解放条件を達成/);
+ assert.match(t.contents(),/data-explore="campaign-select" data-stage="2"/);
+ assert.doesNotMatch(t.contents(),/data-explore="campaign-boss" data-stage="2"/);
  assert.equal(JSON.stringify(state.inv),before);
  state.exploreEquip={};
  action(1);assert.equal(state.campaign.last.won,false);assert.equal(state.campaign.cleared,2);
+});
+
+
+test('R6.96 both fortress floors are distinct and all caches, patrol posts, keys and exits are connected',async()=>{
+ const {fortressLayout:m,fortressCoreLayout:d}=await harness(()=>.23);
+ assert.equal(m.isFortress,true);assert.equal(d.isFortress,true);
+ assert.equal(m.w,52*48);assert.equal(d.w,38*48);
+ assert.equal(m.authoredContainers.length,16);assert.equal(d.authoredContainers.length,10);
+ assert.equal(m.guardPosts.length,12);assert.equal(d.guardPosts.length,8);
+ assert.equal(d.authoredContainers.filter(c=>c.tier==='ultra').length,3);
+ for(const floor of [m,d])for(const o of [...floor.authoredContainers,...floor.guardPosts,floor.fixedExit,...[floor.basementKey,floor.basementEntrance].filter(Boolean)]){
+  assert.equal(floor.solid(o.x,o.y,12),false);
+  assert.ok(r617Path(floor,floor.start,o).length>1);
+ }
+});
+test('R6.96 MAP3 locked until boss 2, real surface pickup, keyed core transition, restore and extraction',async()=>{
+ let now=1_000_000;
+ const {t,state,gameWindow,fortressLayout:m,fortressCoreLayout:d,received}=await harness(()=>.23,{now:()=>now});
+ const select=()=>gameWindow.explorationAction({dataset:{explore:'campaign-select',stage:'2'}});
+ state.campaign={cleared:1,last:null};select();
+ assert.doesNotMatch(t.contents(),/外周通路と中央保管区を持つ10区画/);
+ state.campaign={cleared:2,last:null};select();
+ assert.match(t.contents(),/外周通路と中央保管区を持つ10区画/);
+ t.startRun();const r=t.runRef();assert.equal(r.campaignStage,2);
+ assert.equal(r.player.x,m.start.x);assert.equal(r.player.y,m.start.y);
+ const advance=ms=>{now+=ms};
+ const cache=r.containers[0];r617Drive(t,m,r617Path(m,r.player,cache),advance);
+ t.openContainer();t.takeContainerItem({dataset:{container:cache.id,i:'0',revision:String(r.lootOpenRevision)}});t.closeContainer();
+ assert.equal(r.loot.length,1);
+ r617Drive(t,m,r617Path(m,r.player,m.basementEntrance),advance);
+ assert.equal(t.useBasementInteraction(),true);assert.equal(r.undergroundEntered,false);
+ r617Drive(t,m,r617Path(m,r.player,m.basementKey),advance);
+ assert.equal(t.useBasementInteraction(),true);assert.equal(r.basementKeyTaken,true);
+ r617Drive(t,m,r617Path(m,r.player,m.basementEntrance),advance);
+ const before=t.remaining();assert.equal(t.useBasementInteraction(),true);
+ assert.equal(r.undergroundEntered,true);assert.ok(Math.abs(t.remaining()-before-120)<1e-9);
+ assert.equal(t.useBasementInteraction(),false);
+ assert.equal(t.exitPoint().x,d.fixedExit.x);
+ const deepCache=r.containers[0];
+ r617Drive(t,d,r617Path(d,r.player,deepCache),advance);
+ t.openContainer();t.takeContainerItem({dataset:{container:deepCache.id,i:'0',revision:String(r.lootOpenRevision)}});t.closeContainer();
+ const loot=r.loot.map(v=>({id:v.id,q:v.q}));assert.equal(loot.length,2);
+ state.exploreRun=t.snapshotRun();assert.ok(t.validCheckpoint(state.exploreRun));
+ assert.equal(t.validCheckpoint({...state.exploreRun,campaignStage:1}),false);
+ t.resetRun();t.restoreRunIfNeeded();const restored=t.runRef();
+ assert.equal(restored.campaignStage,2);assert.equal(restored.undergroundEntered,true);
+ assert.match(t.contents(),/地下中枢 MAP3/);
+ t.togglePause();
+ r617Drive(t,d,r617Path(d,restored.player,d.fixedExit),advance);t.bank();
+ assert.equal(state.exploreLastResult.status,'escaped');assert.deepEqual(received,loot);
 });
