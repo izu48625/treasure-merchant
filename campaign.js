@@ -6,7 +6,7 @@
 const maps=Object.freeze([
  Object.freeze({id:'mall',name:'MAP 1 商業施設',available:true,boss:'施設の重装警備兵'}),
  Object.freeze({id:'facility2',name:'MAP 2 研究施設',available:true,boss:'隔離区画の追跡型警備機'}),
- Object.freeze({id:'facility3',name:'MAP 3 最終探索施設',available:false,boss:'最終区域のボス'})
+ Object.freeze({id:'facility3',name:'MAP 3 軍事要塞',available:true,bossAvailable:false,boss:'最終区域のボス'})
 ]);
 const bosses=Object.freeze([
  Object.freeze({hp:240,damage:24,interval:1200,kind:'heavy'}),
