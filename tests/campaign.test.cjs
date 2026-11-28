@@ -24,7 +24,7 @@ test('R6.92 equipment changes outcome; deterministic boss battle and monotonic u
  assert.deepEqual(Campaign.normalize(win.progress),win.progress);
  assert.equal(JSON.stringify(p),before);
  assert.equal(Campaign.canChallenge(win.progress,1),true,'completed MAP2 is playable');
- assert.equal(Campaign.challenge(win.progress,2,strong,Combat),null,'unbuilt MAP3 is not playable');
+ assert.equal(Campaign.challenge(win.progress,2,strong,Combat),null,'final boss is not playable before implementation');
  assert.equal(Campaign.challenge(win.progress,0,weak,Combat).progress.cleared,1,'replay loss cannot revoke a cleared area');
  assert.ok(win.result.log.every(x=>x.ms<=30000));
 });
@@ -38,7 +38,7 @@ test('R6.92 weapon attack interval and defense affect battle without random roll
  assert.ok(armored.ms>unarmored.ms);
 });
 
-test('R6.95 sequential boss progression persists through saves and unlocks MAP3 without deploying unfinished geometry',()=>{
+test('R6.95 sequential boss progression persists through saves and unlocks MAP3 with deployment enabled but final boss still disabled',()=>{
  const p=Campaign.challenge(undefined,0,strong,Combat).progress;
  assert.equal(p.cleared,1);
  const loss=Campaign.challenge(p,1,weak,Combat);
@@ -48,7 +48,8 @@ test('R6.95 sequential boss progression persists through saves and unlocks MAP3 
  assert.equal(second.result.won,true);
  assert.equal(second.progress.cleared,2);
  assert.deepEqual(Campaign.normalize(JSON.parse(JSON.stringify(second.progress))),second.progress);
- assert.equal(Campaign.canDeploy(second.progress,2),false);
+ assert.equal(Campaign.canDeploy(second.progress,2),true);
+ assert.equal(Campaign.canDeploy(p,2),false);
  assert.equal(Campaign.canChallenge(second.progress,2),false);
  assert.equal(Campaign.challenge(second.progress,1,weak,Combat).progress.cleared,2);
 });
