@@ -11332,3 +11332,26 @@ test('R6.94 research key gate adds time once and restores actual deep geometry a
  r617Drive(t,d,r617Path(d,restored.player,d.fixedExit),advance);t.bank();
  assert.equal(state.exploreLastResult.status,'escaped');assert.deepEqual(received,original);
 });
+
+
+test('R6.95 actual inventory gear can defeat both bosses and unlock MAP3 without losing gear',async()=>{
+ const {t,state,gameWindow}=await harness(()=>.23);
+ state.campaign={cleared:0,last:null};
+ const action=stage=>gameWindow.explorationAction({dataset:{explore:'campaign-boss',stage:String(stage)}});
+ const select=stage=>gameWindow.explorationAction({dataset:{explore:'campaign-select',stage:String(stage)}});
+ action(1);assert.equal(state.campaign.last,null);
+ const slots=[['weapon','ITM-00457'],['head','ITM-00463'],['body','ITM-00489'],['legs','ITM-00517']];
+ state.inv=slots.map(([slot,id],i)=>({uid:i+1,id,q:3,locked:false}));
+ state.exploreEquip=Object.fromEntries(slots.map(([slot,id],i)=>[slot,i+1]));
+ const before=JSON.stringify(state.inv);
+ action(0);assert.equal(state.campaign.cleared,1);assert.equal(state.campaign.last.won,true);
+ assert.match(t.contents(),/隔離区画の追跡型警備機/);
+ assert.match(t.contents(),/攻撃加速/);
+ select(1);assert.match(t.contents(),/MAP 2 研究施設/);
+ action(1);assert.equal(state.campaign.cleared,2);assert.equal(state.campaign.last.won,true);
+ assert.match(t.contents(),/MAP 3 最終探索施設の解放条件を達成/);
+ assert.doesNotMatch(t.contents(),/data-explore="campaign-select" data-stage="2"/);
+ assert.equal(JSON.stringify(state.inv),before);
+ state.exploreEquip={};
+ action(1);assert.equal(state.campaign.last.won,false);assert.equal(state.campaign.cleared,2);
+});
