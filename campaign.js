@@ -1,16 +1,16 @@
-/* R6.92 - Campaign gate and independent deterministic boss simulation.
+/* R6.95 - Campaign gate and independent deterministic boss simulation.
  * No mutation, random draws, inventory loss or reward issuance here.
  */
 (function(root){
 'use strict';
 const maps=Object.freeze([
  Object.freeze({id:'mall',name:'MAP 1 商業施設',available:true,boss:'施設の重装警備兵'}),
- Object.freeze({id:'facility2',name:'MAP 2 研究施設',available:true,bossAvailable:false,boss:'第2区域のボス'}),
+ Object.freeze({id:'facility2',name:'MAP 2 研究施設',available:true,boss:'隔離区画の追跡型警備機'}),
  Object.freeze({id:'facility3',name:'MAP 3 最終探索施設',available:false,boss:'最終区域のボス'})
 ]);
 const bosses=Object.freeze([
  Object.freeze({hp:240,damage:24,interval:1200,kind:'heavy'}),
- Object.freeze({hp:400,damage:32,interval:1100,kind:'fast'}),
+ Object.freeze({hp:400,damage:32,interval:1100,kind:'fast',phaseHp:200,phaseInterval:850}),
  Object.freeze({hp:650,damage:42,interval:1000,kind:'heavy'})
 ]);
 function normalize(value){
@@ -50,7 +50,12 @@ function simulate(stage,stats,combat){
   ms=Math.min(playerAt,bossAt);
   // On simultaneous attacks the player strikes first; dead opponents cannot retaliate.
   if(playerAt===ms){bossHp=Math.max(0,bossHp-weapon.damage);playerAt+=weapon.interval;log.push({ms,playerHp,bossHp,actor:'player'})}
-  if(bossHp>0&&bossAt===ms){playerHp=Math.max(0,playerHp-Math.max(1,boss.damage-defense));bossAt+=boss.interval;log.push({ms,playerHp,bossHp,actor:'boss'})}
+  if(bossHp>0&&bossAt===ms){
+   const accelerated=boss.phaseInterval&&bossHp<=boss.phaseHp;
+   playerHp=Math.max(0,playerHp-Math.max(1,boss.damage-defense));
+   bossAt+=accelerated?boss.phaseInterval:boss.interval;
+   log.push({ms,playerHp,bossHp,actor:'boss',...(accelerated?{phase:'accelerated'}:{})});
+  }
  }
  if(playerHp>0&&bossHp>0)ms=limit;
  return {stage,won:bossHp===0&&playerHp>0,playerHp,bossHp,ms,log};

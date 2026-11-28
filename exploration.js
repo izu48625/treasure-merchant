@@ -4230,16 +4230,17 @@ function campaignPanel(){
  return '<section class="exp-intro exp-campaign" aria-label="探索区域の進行">'+
   '<h2>探索区域・ボス討伐</h2><p>財宝と装備を集め、独立した自動戦闘で区域のボスに挑戦。勝利すると次の区域を永久解放します。</p>'+
   api.maps.map((m,i)=>{
-   const unlocked=i<=progress.cleared,cleared=i<progress.cleared;
+   const unlocked=i<=progress.cleared,cleared=i<progress.cleared,boss=api.bosses[i];
    return '<div class="exp-v5-plan-row"><strong>'+escapeHTML(m.name)+'</strong><span>'+
     (cleared?'ボス撃破済み':unlocked?'解放済み':'前区域のボス撃破が必要')+
     (m.available?'':' ／ マップ制作中')+'</span><small>'+escapeHTML(m.boss)+(m.bossAvailable===false?'（制作中）':'')+'</small>'+
+    (api.canChallenge(progress,i)?'<small>HP '+boss.hp+' ／ 攻撃 '+boss.damage+' ／ 攻撃間隔 '+(boss.interval/1000).toFixed(2)+'秒'+(boss.phaseInterval?'。残りHP '+boss.phaseHp+'以下で攻撃加速（'+(boss.phaseInterval/1000).toFixed(2)+'秒）。連撃系武器が有効。':'。打撃系武器が有効。')+'</small>':'')+
     (api.canDeploy(progress,i)?'<button type="button" class="exp-preview-open" data-explore="campaign-select" data-stage="'+i+'" aria-pressed="'+(selectedCampaignStage===i)+'">'+(selectedCampaignStage===i?'選択中':'この区域を選ぶ')+'</button>':'')+
     (api.canChallenge(progress,i)?'<button type="button" class="exp-preview-open" data-explore="campaign-boss" data-stage="'+i+'">ボスに挑戦（自動戦闘）</button>':'')+'</div>';
   }).join('')+
   '<p class="exp-caption">現在の装備：HP '+stats.maxHp+' ／ 防御 '+stats.defense+' ／ 武器 '+stats.weapons.map(w=>escapeHTML(w.name)+' 攻撃 '+w.attack).join('・')+'。高い有効DPSの武器を自動選択。挑戦で装備・財宝は失いません。現段階の数値は暫定です。</p>'+
   (last?'<div class="exp-report" role="status"><strong>'+escapeHTML(api.maps[last.stage].boss)+'：'+(last.won?'勝利':'敗北')+'</strong><p>戦闘 '+(last.ms/1000).toFixed(1)+'秒 ／ 自分の残りHP '+last.playerHp+' ／ ボスの残りHP '+last.bossHp+'</p>'+
-   (last.won&&last.stage<2?'<p>次の区域の解放条件を達成しました。マップ制作中の場合は探索できません。</p>':'')+'</div>':'')+
+   (last.won&&last.stage<2?'<p>'+escapeHTML(api.maps[last.stage+1].name)+'の解放条件を達成しました。'+(api.maps[last.stage+1].available?'この区域を選んで出撃できます。':'地形制作中のため出撃はまだできません。')+'</p>':'')+'</div>':'')+
   '<p id="exp-campaign-notice" role="status"></p></section>';
 }
 function challengeCampaignBoss(stage){
