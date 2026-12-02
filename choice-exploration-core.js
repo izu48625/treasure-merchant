@@ -139,7 +139,7 @@ function step(source,action,catalog=[]){
   if(outcome<=2){s.tactics.observed=outcome===0?20:outcome===1?15:10;msg='弱点を確認：次の戦闘成功率+'+s.tactics.observed+'ポイント'}
   else{s.alert+=outcome===4?14:6;if(outcome===4)hurt(s,8);msg='観察に失敗'}
  }else if(action==='rest'){
-  s.fatigue-=28;s.hp=Math.min(100,s.hp+5);s.alert+=3;msg='休息：疲労-28、体力+5（上限100）、警戒+3'
+  const recoveredFatigue=Math.min(28,s.fatigue),recoveredHp=Math.min(5,100-s.hp);s.fatigue-=recoveredFatigue;s.hp+=recoveredHp;s.alert+=3;msg='休息：疲労-'+recoveredFatigue+'、体力+'+recoveredHp+'、警戒+3'
  }else if(action==='search'){
   s.fatigue+=5+Math.ceil(Math.max(0,weight(s)-s.gear.capacity));
   const loc=site(s);if(loc)loc.searches++;
