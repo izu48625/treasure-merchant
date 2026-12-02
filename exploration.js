@@ -4256,11 +4256,13 @@ function challengeCampaignBoss(stage){
  state.campaign=next.progress;
  saveWithCommit(()=>render());
 }
+let choicePreview=null,choicePreviewOpen=false;
 function contents(){
  if(!run)restoreRunIfNeeded();
+ if(choicePreviewOpen&&choicePreview&&run?.status!=='playing')return choicePreview.view();
  if(!run&&checkpointLoading(state.exploreRun))return '<section class="exp-shell"><h1>屋内探索の復元準備中</h1><p>地形データを読み込んでいます。セーブは変更しません。'+escapeHTML(indoorLoadError)+'</p></section>';
  if(!run||run.status==='lost'||run.status==='escaped'){
-  return '<section class="exp-shell"><div class="exp-hero"><div class="exp-eyebrow">EXTRACTION / PROTOTYPE</div><h1>財宝探索</h1>'+
+  return '<section class="exp-shell">'+(window.TreasureChoiceUI?'<section class="exp-intro"><h2>新方式 Ver.2.0</h2><p>確率選択型探索・独立試遊。本番資産は変化しません。</p><button type="button" class="exp-preview-open" data-explore="choice-open">新しい財宝探索を試す</button></section>':'')+'<div class="exp-hero"><div class="exp-eyebrow">EXTRACTION / PROTOTYPE</div><h1>財宝探索</h1>'+
    '<p>棚・ロッカー・宝箱を調べ、欲しい財宝を選んで帰還せよ。回収画面では時間が停止する。</p></div>'+
    lastExploreReportHTML()+
    (indoorModeSelected?campaignPanel():'')+
@@ -4307,6 +4309,7 @@ function contents(){
 }
 window.explorationScreen=contents;
 window.explorationAfterRender=()=>{
+ if(choicePreviewOpen&&active==='explore'){document.body.classList.remove('exp-immersive');stopLoop();return;}
  document.body.classList.toggle('exp-immersive',Boolean(active==='explore'&&run&&run.status==='playing'));
  if(active!=='explore'){if(run&&run.status==='playing')leaveRun();else stopLoop();return}
  Promise.resolve().then(()=>{if(active==='explore')mount()});
@@ -4315,6 +4318,18 @@ window.explorationLeave=confirmLeaveRun;
 window.explorationAction=button=>{
  if(!storageReady||actionPersisting)return;
  const type=button.dataset.explore;
+ if(type==='choice-open'){
+  if(run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed'||!window.TreasureChoiceUI)return;
+  if(!choicePreview)choicePreview=window.TreasureChoiceUI.create(ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10})));
+  choicePreviewOpen=true;render();return;
+ }
+ if(type.startsWith('choice-')){
+  if(!choicePreviewOpen||!choicePreview)return;
+  if(type==='choice-close')choicePreviewOpen=false;
+  else choicePreview.action(type.slice(7),button.dataset);
+  render();return;
+ }
+ if(choicePreviewOpen)return;
  if(type==='campaign-select'){
   const raw=button.dataset.stage;
   if(!/^[01]$/.test(raw||'')||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
