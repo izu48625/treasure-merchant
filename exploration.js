@@ -4260,7 +4260,7 @@ function challengeCampaignBoss(stage){
 let choicePreview=null,choicePreviewOpen=false;
 function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c))}
 function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10}))}
-function choiceLoadout(){const g=gearStats();return {fight:Math.round((Math.max(...g.weapons.map(w=>w.attack))-14)*.5),defense:g.defense,capacity:g.weightLimit,stealth:Math.round((g.speed-118)*.4),retreat:Math.round((g.speed-118)*.35),search:0}}
+function choiceLoadout(){const g=gearStats(),carriedKg=equippedUids().reduce((n,uid)=>n+weightTenths(state.inv.find(x=>x.uid===uid).id)/10,0);return {carriedKg,fight:Math.round((Math.max(...g.weapons.map(w=>w.attack))-14)*.5),defense:g.defense,capacity:g.weightLimit,stealth:Math.round((g.speed-118)*.4),retreat:Math.round((g.speed-118)*.35),search:0}}
 function choiceBegin(seed){
  const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
  const risk=equippedUids();if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
@@ -4286,7 +4286,7 @@ function choiceAdvance(rev,action,tid){
  state.choiceRun=next.checkpoint;saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,loadout:()=>{const g=choiceLoadout();return '持込装備 '+equippedUids().length+'点 ／ 戦闘補正 '+g.fight+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,loadout:()=>{const g=choiceLoadout();return '持込装備 '+equippedUids().length+'点 ／ 戦闘補正 '+g.fight+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){
