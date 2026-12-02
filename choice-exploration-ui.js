@@ -1,0 +1,42 @@
+/* V2 Phase 1A preview UI. Deliberately isolated from merchant inventory/settlement. */
+(function(root){
+'use strict';
+const Core=root.TreasureChoiceCore;
+if(!Core)throw Error('Choice exploration core missing');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const labels={search:'探索',stealth:'隠密',fight:'戦闘',retreat:'撤退'};
+const desc={search:'財宝発見／敵・罠の危険',stealth:'警戒低下・敵回避／時間消費',fight:'敵の排除・戦利品／負傷',retreat:'持ち帰り／失敗時は負傷・再挑戦'};
+function create(items){
+ const catalog=items.filter(it=>it&&typeof it.id==='string'&&Core.legacyBand[it.rarity]!==undefined);
+ let run=null,details=false,bag=false;
+ function start(){const seed=root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Date.now();run=Core.start(seed);details=false;bag=false}
+ function button(action,label,disabled=false,extra=''){return '<button type="button" data-explore="choice-'+action+'" '+extra+(disabled?' disabled':'')+'>'+label+'</button>'}
+ function action(type,data={}){
+  if(type==='start'){if(!run||run.status!=='playing')start();return}
+  if(!run)return;
+  if(type==='details'){details=!details;return}
+  if(type==='bag'){bag=!bag;return}
+  if(type==='protect'||type==='discard'){
+   const tid=Number(data.tid);
+   if(type==='discard'&&(!root.confirm||!root.confirm('この試遊財宝を放棄しますか？')))return;
+   run=Core[type](run,tid)||run;return;
+  }
+  if(labels[type])run=Core.step(run,type,catalog)||run;
+ }
+ function metric(label,num,max,kind=''){return '<div class="choice-meter '+kind+'"><span>'+label+'</span><strong>'+num+'</strong><meter min="0" max="'+max+'" value="'+num+'"></meter></div>'}
+ function view(){
+  if(!run)return '<section class="choice-screen"><div class="choice-heading"><small>VER.2 / PHASE 1A</small><h1>財宝探索・試遊</h1><p>放棄された豪邸。行動を選び、財宝を持ち帰る。時間は行動時のみ進む。</p></div><p class="choice-note">独立試遊です。本番の資産・図鑑・装備は増減しません。ページ再読み込みで試遊はリセットされます。</p>'+button('start','試遊を開始')+button('close','旧探索へ戻る')+'</section>';
+  const s=run,ended=s.status!=='playing',emergency=Core.phase(s)==='emergency';
+  const header='<div class="choice-heading"><small>VER.2 / 初級・浅層</small><h1>放棄された豪邸</h1><p>'+(ended?(s.status==='escaped'?'生還成功':'探索失敗'):emergency?'時間切れ：緊急撤退のみ可能':s.enemy?'遭遇：'+esc(s.enemy.kind):'探索中・判断中は時間停止')+'</p></div>';
+  const stats='<div class="choice-metrics">'+metric('体力',s.hp,100,'hp')+metric('残り時間',s.remaining,300)+metric('警戒度',s.alert,100,'alert')+metric('疲労度',s.fatigue,100,'fatigue')+'</div><div class="choice-totals"><span>財宝評価額 <strong>'+Core.value(s).toLocaleString()+'</strong></span><span>重量 <strong>'+Core.weight(s).toFixed(1)+' / '+s.gear.capacity+'kg</strong></span></div>';
+  const rows=s.loot.map(x=>'<div class="choice-loot"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.band)+' ・ '+x.kg.toFixed(1)+'kg ・ '+x.value.toLocaleString()+'</small></div>'+(ended?'':button('protect',s.safe.includes(x.tid)?'解除':'保護',false,'data-tid="'+x.tid+'"')+button('discard','放棄',false,'data-tid="'+x.tid+'"'))+'</div>').join('');
+  const logs='<div class="choice-log" role="log" aria-live="polite">'+s.log.slice(-5).reverse().map(x=>'<p>'+esc(x.text)+'</p>').join('')+'</div>';
+  const bagPanel=button('bag',(bag?'バッグを閉じる':'バッグ・安全ポーチ')+'（'+s.loot.length+'点／保護'+s.safe.length+'/2）')+(bag?'<div class="choice-bag"><p>安全ポーチは最大2点・合計2kg。保護品も荷重に含みます。</p>'+(rows||'<p>まだ財宝がありません。</p>')+'</div>':'');
+  if(ended)return '<section class="choice-screen">'+header+stats+'<div class="choice-result"><h2>持ち帰り '+s.recovered.length+'点</h2><p>評価額 '+s.recovered.reduce((n,x)=>n+x.value,0).toLocaleString()+' ／ 失った財宝 '+(s.forfeited.length+(s.abandoned?.length||0))+'点</p>'+s.recovered.map(x=>'<p>'+esc(x.name)+'</p>').join('')+'<p class="choice-note">試遊の結果です。商会の所持品へは付与しません。</p></div>'+logs+button('start','もう一度探索')+button('close','旧探索へ戻る')+'</section>';
+  const actions=Object.keys(labels).map(a=>{const p=Core.preview(s,a);return button(a,'<strong>'+labels[a]+' <b>'+p.p+'%</b></strong><small>'+p.cost+'秒｜'+desc[a]+'</small>'+(details?'<small>'+Core.CFG.names.map((n,i)=>n+' '+p.odds[i]+'%').join(' / ')+'</small><small>'+Object.entries(p.modifiers).filter(([,v])=>v).map(([k,v])=>k+(v>0?'+':'')+v).join('・')+'</small>':''),!p.allowed,'class="choice-action choice-'+a+'"')}).join('');
+  return '<section class="choice-screen">'+header+stats+logs+bagPanel+button('details',details?'確率詳細を閉じる':'確率・補正の内訳')+'<div class="choice-actions">'+actions+'</div><p class="choice-note">成功率＝大成功＋成功＋部分成功。試遊モード・本番資産には影響しません。</p>'+button('close','試遊を一時中断して旧探索へ')+'</section>';
+ }
+ return {view,action,get state(){return run}};
+}
+root.TreasureChoiceUI=Object.freeze({create});
+})(window);
