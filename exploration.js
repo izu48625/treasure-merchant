@@ -4323,7 +4323,7 @@ window.explorationAction=button=>{
   if(!choicePreview)choicePreview=window.TreasureChoiceUI.create(ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10})));
   choicePreviewOpen=true;render();return;
  }
- if(type.startsWith('choice-')){
+ if(type?.startsWith('choice-')){
   if(!choicePreviewOpen||!choicePreview)return;
   if(type==='choice-close')choicePreviewOpen=false;
   else choicePreview.action(type.slice(7),button.dataset);
