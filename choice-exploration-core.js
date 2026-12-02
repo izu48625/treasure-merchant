@@ -69,11 +69,11 @@ function step(source,action,catalog=[]){
   else{s.alert+=outcome===4?20:12;encounter(s);if(outcome===4)hurt(s,12);msg='発見された'}
  }else if(action==='fight'){
   s.fatigue+=12;s.alert+=outcome===0?12:20;
-  if(outcome<=2){if(outcome>0)hurt(s,outcome===1?8:24);s.enemy=null;const a=reward(s,catalog);msg='敵を排除'+(a?'・'+a.name:'')}
+  if(outcome<=2){if(outcome>0)hurt(s,outcome===1?8:24);if(s.hp>0){s.enemy=null;const a=reward(s,catalog);msg='敵を排除'+(a?'・'+a.name:'')}else msg='相討ちで死亡・戦利品なし'}
   else{hurt(s,outcome===3?26:45);msg='負傷・敵は残存'}
  }else{
   s.fatigue+=4;
-  if(outcome<=2){if(outcome===2)hurt(s,8);if(s.hp>0)finish(s,'escaped');msg='脱出に成功'}
+  if(outcome<=2){if(outcome===2)hurt(s,8);if(s.hp>0){finish(s,'escaped');msg='脱出に成功'}else msg='脱出直前に力尽きた'}
   else{s.alert+=12;hurt(s,outcome===3?14:27);encounter(s);msg='撤退失敗・再挑戦可能'}
   if(s.status==='playing'&&s.remaining===0){
    s.emergencyAttempts++;
