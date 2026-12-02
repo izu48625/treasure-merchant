@@ -50,9 +50,11 @@ async function harness(randomOverride=null,clock=null){
  const window={TreasureMallLayout:Mall,TreasureMallLayoutV3:MallV3,TreasureFacilityLayoutV4:MallV4,
   TreasureIndoorLayoutV5:{load:()=>Promise.resolve(layout),loadBasement:()=>Promise.resolve(basementLayout),loadResearch:()=>Promise.resolve(researchLayout),loadResearchDeep:()=>Promise.resolve(researchDeepLayout)},TreasureReturnRoutes:require('../map-return-routes.js'),TreasureCombatRules:Combat,
   TreasureEquipmentPilot:Equipment,TreasureMapItem:MapItem,TreasureCampaign:require('../campaign.js'),
+  TreasureChoiceCore:require('../choice-exploration-core.js'),TreasureChoiceSession:require('../choice-exploration-session.js'),
   crypto:{randomUUID:()=>String(Math.random()).slice(2)},confirm:()=>true,
   addEventListener:(name,handler)=>windowEvents.set(name,handler),
   visualViewport:{addEventListener:(name,handler)=>windowEvents.set('visualViewport:'+name,handler)}};
+ new Function('window',read('choice-exploration-ui.js'))(window);
  let sourceGame=read('exploration.js');
  const end=sourceGame.lastIndexOf('})();');
  assert.ok(end>0);
@@ -11354,4 +11356,51 @@ test('R6.95 actual inventory gear can defeat both bosses and unlock MAP3 without
  assert.equal(JSON.stringify(state.inv),before);
  state.exploreEquip={};
  action(1);assert.equal(state.campaign.last.won,false);assert.equal(state.campaign.cleared,2);
+});
+
+test('V2 Phase1B production lobby begins a saved raid, resumes it, rejects stale actions and settles exactly once',async()=>{
+ const {t,state,gameWindow,received}=await harness(()=>.23);
+ const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ gameWindow.crypto.getRandomValues=a=>{a[0]=174542;return a};
+ act('open');assert.match(t.contents(),/PHASE 1B/);
+ act('start');assert.equal(state.choiceRun.run.status,'playing');
+ const c=state.choiceRun;assert.equal(c.rev,0);
+ act('search',{rev:'0'});assert.equal(state.choiceRun.rev,1);assert.equal(state.choiceRun.run.remaining,285);
+ const snapshot=JSON.parse(JSON.stringify(state.choiceRun));
+ act('search',{rev:'0'});assert.deepEqual(state.choiceRun,snapshot);
+ t.startRun();assert.equal(t.runRef(),null,'old 2D must not start while choice raid is active');
+ const next=await harness(()=>.23);next.state.choiceRun=JSON.parse(JSON.stringify(snapshot));
+ assert.match(next.t.contents(),/放棄された豪邸/);
+ assert.equal(next.state.choiceRun.run.remaining,285);
+ for(let i=0;i<10&&next.state.choiceRun.run.status==='playing';i++){
+  next.gameWindow.explorationAction({dataset:{explore:'choice-retreat',rev:String(next.state.choiceRun.rev)}});
+ }
+ assert.notEqual(next.state.choiceRun.run.status,'playing');assert.equal(next.state.choiceRun.settled,true);
+ assert.deepEqual(next.received,next.state.choiceRun.run.recovered.map(x=>({id:x.id,q:x.q})));
+ const before=JSON.stringify(next.state.inv),count=next.received.length;
+ next.gameWindow.explorationAction({dataset:{explore:'choice-retreat',rev:String(next.state.choiceRun.rev)}});
+ assert.equal(JSON.stringify(next.state.inv),before);assert.equal(next.received.length,count);
+ const again=await harness(()=>.23);again.state.choiceRun=JSON.parse(JSON.stringify(next.state.choiceRun));again.state.inv=JSON.parse(before);
+ again.gameWindow.explorationAction({dataset:{explore:'choice-open'}});
+ assert.match(again.t.contents(),/精算済み/);
+ assert.equal(again.received.length,0);
+});
+test('V2 Phase1B death removes only equipped at-risk UIDs and preserves protected treasure',async()=>{
+ const {t,state,gameWindow,received}=await harness(()=>.23);
+ gameWindow.crypto.getRandomValues=a=>{a[0]=174542;return a};
+ state.inv=[{uid:10,id:'ITM-00457',q:3,locked:false},{uid:11,id:'ITM-00463',q:1,locked:false},{uid:12,id:'ITM-00489',q:1,locked:true}];
+ state.exploreEquip={weapon:10,head:11};
+ const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ act('open');act('start');assert.deepEqual(state.choiceRun.riskUids,[10,11]);
+ const s=state.choiceRun.run,core=gameWindow.TreasureChoiceCore;
+ assert.ok(s.gear.fight>0);assert.ok(s.gear.defense>0);
+ const lootItem=ITEMS.find(it=>it.rarity==='N');
+ const row=(tid)=>({tid,id:lootItem.id,q:1,name:lootItem.name,rarity:'N',band:'Common',kg:1,value:lootItem.base});
+ s.loot=[row(1),row(2)];s.nextTid=3;s.safe=[1];s.hp=1;s.enemy={kind:'重装型',penalty:18};
+ for(let seed=1;seed<100000;seed+=137){s.seed=seed;if(core.step(s,'fight',[])?.status==='lost')break;}
+ act('fight',{rev:String(state.choiceRun.rev)});
+ assert.equal(state.choiceRun.run.status,'lost');
+ assert.deepEqual(state.inv.filter(x=>x.uid<1000).map(x=>x.uid),[12]);
+ assert.equal(state.exploreEquip.weapon,0);assert.equal(state.exploreEquip.head,0);
+ assert.deepEqual(received,[{id:lootItem.id,q:1}]);
 });

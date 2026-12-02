@@ -1,0 +1,43 @@
+/* Ver.2 Phase1B: checkpoint contract and settlement plan. No DOM/storage. */
+(function(root){
+'use strict';
+const Core=root.TreasureChoiceCore||(typeof require==='function'?require('./choice-exploration-core.js'):null);
+const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+const unique=a=>new Set(a).size===a.length;
+function active(c){return c!=null&&c.run?.status==='playing'}
+function valid(c,lookup){
+ if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
+ if(!Array.isArray(c.riskUids)||c.riskUids.length>7||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
+ const s=c.run;
+ if(!s||s.v!==1||!['playing','escaped','lost'].includes(s.status)||c.settled!==(s.status!=='playing'))return false;
+ if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,40)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
+ if((s.status==='lost')!==(s.hp===0)||s.status==='playing'&&s.emergencyAttempts>=3)return false;
+ if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
+ const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
+ function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
+ if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
+ if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
+ if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
+ if(s.status==='playing')return s.recovered===undefined&&s.forfeited===undefined&&s.abandoned===undefined;
+ if(!Array.isArray(s.recovered)||!Array.isArray(s.forfeited))return false;
+ const want=s.loot.filter(x=>s.status==='escaped'||s.safe.includes(x.tid));
+ const rest=s.loot.filter(x=>!want.some(y=>y.tid===x.tid));
+ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value);
+ return same(s.recovered,want)&&same(s.forfeited,rest)&&(s.abandoned===undefined||Array.isArray(s.abandoned)&&s.abandoned.length<=80&&s.abandoned.every(row)&&unique(s.abandoned.map(x=>x.tid))&&s.abandoned.every(x=>!s.loot.some(y=>y.tid===x.tid)));
+}
+function begin(previous,id,seed,gear,riskUids){
+ if(previous!=null&&!previous.settled)return null;
+ return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear)};
+}
+function advance(c,rev,action,tid,catalog){
+ if(!active(c)||c.settled||c.rev!==rev)return null;
+ const next=['protect','discard'].includes(action)?Core[action](c.run,tid):Core.step(c.run,action,catalog);
+ if(!next)return null;
+ const terminal=next.status!=='playing';
+ const checkpoint={...c,rev:c.rev+1,run:next,settled:terminal};
+ return {checkpoint,settlement:terminal?{reward:next.recovered.map(x=>({id:x.id,q:x.q})),lostUids:next.status==='lost'?c.riskUids.slice():[]}:null};
+}
+const api=Object.freeze({active,valid,begin,advance});
+root.TreasureChoiceSession=api;
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
