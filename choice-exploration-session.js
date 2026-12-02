@@ -13,7 +13,7 @@ function valid(c,lookup){
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,40)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
  if((s.status==='lost')!==(s.hp===0)||s.status==='playing'&&s.emergencyAttempts>=3)return false;
  if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
- const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20))return false;
+ const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
  function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
