@@ -6,7 +6,7 @@ const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const unique=a=>new Set(a).size===a.length;
 function active(c){return c!=null&&c.run?.status==='playing'}
 function valid(c,lookup){
- if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,1000)||typeof c.settled!=='boolean')return false;
+ if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
  if(!Array.isArray(c.riskUids)||c.riskUids.length>7||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
  const s=c.run;
  if(!s||s.v!==1||!['playing','escaped','lost'].includes(s.status)||c.settled!==(s.status!=='playing'))return false;
