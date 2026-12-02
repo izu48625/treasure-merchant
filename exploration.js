@@ -1660,7 +1660,7 @@ function settleRun(outcome,reason=''){
  return true;
 }
 function startRun(){
- if(!storageReady||actionPersisting)return;
+ if(!storageReady||actionPersisting||choiceBlocked())return;
  if(indoorModeSelected&&selectedCampaignStage===1&&!window.TreasureCampaign?.canDeploy(state.campaign,1))return;
  if(indoorModeSelected&&!selectedSurface()){const n=document.getElementById('exp-start-notice');if(n)n.textContent='新屋内マップを読み込めません。'+indoorLoadError+' 従来施設へ切り替えられます。';return}
  const gearUids=equippedUids();
@@ -4244,6 +4244,7 @@ function campaignPanel(){
   '<p id="exp-campaign-notice" role="status"></p></section>';
 }
 function challengeCampaignBoss(stage){
+ if(choiceBlocked())return;
  const api=window.TreasureCampaign;
  if(!api||!storageReady||actionPersisting||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed'||!indoorModeSelected)return;
  if(!api.canChallenge(state.campaign,stage))return;
@@ -4257,12 +4258,43 @@ function challengeCampaignBoss(stage){
  saveWithCommit(()=>render());
 }
 let choicePreview=null,choicePreviewOpen=false;
+function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c))}
+function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10}))}
+function choiceLoadout(){const g=gearStats();return {fight:Math.round((Math.max(...g.weapons.map(w=>w.attack))-14)*.5),defense:g.defense,capacity:g.weightLimit,stealth:Math.round((g.speed-118)*.4),retreat:Math.round((g.speed-118)*.35),search:0}}
+function choiceBegin(seed){
+ const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
+ const risk=equippedUids();if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
+ if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
+ const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
+ const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk);
+ if(!c||!S.valid(c,item))return;
+ state.choiceRun=c;saveWithCommit(()=>render());
+}
+function choiceAdvance(rev,action,tid){
+ const S=window.TreasureChoiceSession,c=state.choiceRun;
+ if(!S||!storageReady||actionPersisting||!S.valid(c,item)||!S.active(c)||state.exploreRun?.status==='playing'||run?.status==='playing')return;
+ if(c.riskUids.some(uid=>!state.inv.some(x=>x.uid===uid)))return;
+ const next=S.advance(c,rev,action,tid,choiceCatalog());if(!next||!S.valid(next.checkpoint,item))return;
+ const result=next.settlement;
+ if(result){
+  const lost=new Set(result.lostUids);
+  state.inv=state.inv.filter(row=>{if(!lost.has(row.uid))return true;markDelete(row.uid);return false});
+  for(const slot of EQUIP_SLOTS)if(lost.has(Number(state.exploreEquip?.[slot])))state.exploreEquip[slot]=0;
+  for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
+ }
+ // The terminal marker and inventory/collection delta are persisted in the same save transaction.
+ state.choiceRun=next.checkpoint;saveWithCommit(()=>render());
+}
+function choiceUI(){
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,loadout:()=>{const g=choiceLoadout();return '持込装備 '+equippedUids().length+'点 ／ 戦闘補正 '+g.fight+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg'}});
+ return choicePreview;
+}
 function contents(){
  if(!run)restoreRunIfNeeded();
- if(choicePreviewOpen&&choicePreview&&run?.status!=='playing')return choicePreview.view();
+ if((choicePreviewOpen||choiceBlocked())&&choiceUI()&&run?.status!=='playing'){choicePreviewOpen=true;return choicePreview.view();}
  if(!run&&checkpointLoading(state.exploreRun))return '<section class="exp-shell"><h1>屋内探索の復元準備中</h1><p>地形データを読み込んでいます。セーブは変更しません。'+escapeHTML(indoorLoadError)+'</p></section>';
  if(!run||run.status==='lost'||run.status==='escaped'){
-  return '<section class="exp-shell">'+(window.TreasureChoiceUI?'<section class="exp-intro"><h2>新方式 Ver.2.0</h2><p>確率選択型探索・独立試遊。本番資産は変化しません。</p><button type="button" class="exp-preview-open" data-explore="choice-open">新しい財宝探索を試す</button></section>':'')+'<div class="exp-hero"><div class="exp-eyebrow">EXTRACTION / PROTOTYPE</div><h1>財宝探索</h1>'+
+  return '<section class="exp-shell">'+(window.TreasureChoiceUI?'<section class="exp-intro"><h2>新方式 Ver.2.0</h2><p>確率選択型探索。生還報酬と死亡ロストが所持品に反映されます。</p><button type="button" class="exp-preview-open" data-explore="choice-open">新しい財宝探索へ</button></section>':'')+'<div class="exp-hero"><div class="exp-eyebrow">EXTRACTION / PROTOTYPE</div><h1>財宝探索</h1>'+
    '<p>棚・ロッカー・宝箱を調べ、欲しい財宝を選んで帰還せよ。回収画面では時間が停止する。</p></div>'+
    lastExploreReportHTML()+
    (indoorModeSelected?campaignPanel():'')+
@@ -4320,16 +4352,16 @@ window.explorationAction=button=>{
  const type=button.dataset.explore;
  if(type==='choice-open'){
   if(run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed'||!window.TreasureChoiceUI)return;
-  if(!choicePreview)choicePreview=window.TreasureChoiceUI.create(ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10})));
+  if(!choiceUI())return;
   choicePreviewOpen=true;render();return;
  }
  if(type?.startsWith('choice-')){
   if(!choicePreviewOpen||!choicePreview)return;
-  if(type==='choice-close')choicePreviewOpen=false;
+  if(type==='choice-close'){if(!choiceBlocked())choicePreviewOpen=false;}
   else choicePreview.action(type.slice(7),button.dataset);
   render();return;
  }
- if(choicePreviewOpen)return;
+ if(choicePreviewOpen||choiceBlocked())return;
  if(type==='campaign-select'){
   const raw=button.dataset.stage;
   if(!/^[01]$/.test(raw||'')||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
