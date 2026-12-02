@@ -50,13 +50,13 @@ test('V2 Phase1A clock expiry enters emergency, no search, failed retreat is not
 });
 test('V2 Phase1A safety pouch limits, weight retention and death recovers only protected loot',()=>{
  const s=Core.start(1),row=i=>({tid:i,id:'T0',q:1,name:'財宝',rarity:'N',band:'Common',kg:1,value:100});
- s.loot=[row(1),row(2),row(3),{...row(4),kg:3}];
+ s.loot=[row(1),row(2),row(3),{...row(4),kg:3}];s.nextTid=5;
  const a=Core.protect(Core.protect(s,1),2);
  assert.equal(Core.protect(a,3),null);assert.equal(Core.protect(s,4),null);assert.equal(Core.weight(a),6);
  const dropped=Core.discard(a,1);assert.deepEqual(dropped.safe,[2]);assert.equal(Core.weight(dropped),5);
  const nearDeath={...a,hp:1,enemy:{kind:'重装型',penalty:18}};
  const lost=find(nearDeath,'fight',r=>r.status==='lost').next;
- assert.deepEqual(lost.recovered.map(x=>x.tid),[1,2]);assert.deepEqual(lost.forfeited.map(x=>x.tid),[3,4]);
+ assert.equal(lost.loot.length,4,'fatal partial victory grants no new loot');assert.deepEqual(lost.recovered.map(x=>x.tid),[1,2]);assert.deepEqual(lost.forfeited.map(x=>x.tid),[3,4]);
 });
 test('V2 Phase1A isolated preview uses the core; legacy save and settlement are not called',()=>{
  const ui=fs.readFileSync(path.join(__dirname,'../choice-exploration-ui.js'),'utf8');
