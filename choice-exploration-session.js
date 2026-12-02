@@ -28,6 +28,10 @@ function valid(c,lookup){
   }
  }
  const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
+ // Older raids retain original gear and lack tactical actions.
+ if(s.tactics!==undefined){
+  if(!s.tactics||![0,10,15,20].includes(s.tactics.observed)||!s.enemy&&s.tactics.observed!==0||!integer(g.scan,0,30)||!integer(g.armorBonus,0,15)||!integer(g.noise,0,12))return false;
+ }
  function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
