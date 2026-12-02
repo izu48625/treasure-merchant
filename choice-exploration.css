@@ -1,0 +1,26 @@
+/* V2 prototype: scoped and independent from legacy canvas. */
+.choice-screen{max-width:520px;margin:0 auto;padding:12px 12px 24px;color:inherit}
+.choice-heading{padding:14px 12px;border-bottom:1px solid #9a805a;background:linear-gradient(110deg,#34352b,#242723);color:#f3e5ca}
+.choice-heading small{font-size:11px;letter-spacing:.12em;color:#d1b68a}
+.choice-heading h1{margin:6px 0;font-size:24px}
+.choice-heading p,.choice-note{font-size:12px;line-height:1.5}
+.choice-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:12px 0}
+.choice-meter{display:grid;grid-template-columns:1fr auto;gap:3px;font-size:12px;align-items:center}
+.choice-meter meter{grid-column:1/-1;width:100%;height:10px;accent-color:#b9aa83}
+.choice-meter.hp meter{accent-color:#8dc096}.choice-meter.alert meter{accent-color:#cf8e69}
+.choice-totals{display:flex;justify-content:space-between;gap:8px;border-block:1px solid #88795f;padding:9px 0;font-size:12px;flex-wrap:wrap}
+.choice-totals strong{font-size:15px}
+.choice-log{min-height:92px;max-height:144px;overflow:auto;padding:8px 0;font-size:12px;line-height:1.4}
+.choice-log p{margin:3px 0}.choice-log p:first-child{font-weight:bold}
+.choice-screen button{min-height:44px;max-width:100%;font:inherit;cursor:pointer}
+.choice-screen button:not(.choice-action){padding:7px 10px;margin:3px 4px 3px 0;border:1px solid #86775d;border-radius:4px;background:#34342d;color:#eee3d0}
+.choice-screen button:disabled{opacity:.45;cursor:default}
+.choice-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.choice-action{border:1px solid #ac9b78;border-radius:4px;text-align:left;padding:10px;min-height:76px!important;background:#31362d;color:#f1e9d7}
+.choice-action strong{display:flex;justify-content:space-between;font-size:17px;gap:5px}
+.choice-action small{display:block;font-size:11px;line-height:1.4;margin-top:4px}
+.choice-action.choice-fight{background:#492d28}.choice-action.choice-retreat{background:#2a3a42}
+.choice-loot{display:flex;align-items:center;gap:5px;border-bottom:1px solid #786d56;padding:4px 0}
+.choice-loot>div{flex:1;min-width:0}.choice-loot small{display:block;font-size:11px}.choice-loot button{font-size:12px!important}
+.choice-result{border-block:1px solid #88795f;padding:12px 0}
+@media(max-width:360px){.choice-screen{padding-inline:8px}.choice-action{padding:8px}}
