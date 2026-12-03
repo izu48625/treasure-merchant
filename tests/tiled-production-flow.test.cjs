@@ -11404,3 +11404,19 @@ test('V2 Phase1B death removes only equipped at-risk UIDs and preserves protecte
  assert.equal(state.exploreEquip.weapon,0);assert.equal(state.exploreEquip.head,0);
  assert.deepEqual(received,[{id:lootItem.id,q:1}]);
 });
+
+test('V2 Phase2B production equipped pack and shoes modify saved odds, contextual rest uses durable action',async()=>{
+ const {t,state,gameWindow}=await harness(()=>.23);
+ state.inv=[{uid:31,id:'ITM-00565',q:1,locked:false},{uid:32,id:'ITM-00527',q:1,locked:false}];
+ state.exploreEquip={tool:31,legs:32};
+ gameWindow.crypto.getRandomValues=a=>{a[0]=174542;return a};
+ const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ act('open');assert.match(t.contents(),/探索 3/);act('start');
+ const c=state.choiceRun;assert.deepEqual(c.riskUids.slice().sort((a,b)=>a-b),[31,32]);
+ assert.equal(c.run.gear.capacity,16);assert.equal(c.run.gear.search,3);assert.ok(c.run.gear.stealth>0);
+ assert.equal(c.run.gear.carriedKg,1.5);
+ act('deeper',{rev:'0'});assert.equal(state.choiceRun.run.fatigue,6);
+ assert.match(t.contents(),/休息 100%/);
+ act('rest',{rev:'1'});assert.equal(state.choiceRun.run.fatigue,0);assert.equal(state.choiceRun.run.remaining,260);
+ act('rest',{rev:'1'});assert.equal(state.choiceRun.rev,2);
+});
