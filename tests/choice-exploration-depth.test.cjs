@@ -5,7 +5,7 @@ const items=['N','C','R','SR','SSR','UR','EX'].map((rarity,i)=>({id:'T'+i,name:'
 const lookup=id=>items.find(x=>x.id===id),copy=x=>JSON.parse(JSON.stringify(x));
 function outcome(source,action,predicate){for(let seed=1;seed<100000;seed+=137){const n=Core.step({...source,seed},action,items);if(n&&predicate(n))return n}throw Error('outcome not found')}
 test('V2 Phase2A depth tables match specification, generated rooms deterministic and diverse',()=>{
- assert.deepEqual(Core.DEPTH.map(d=>d.weights),[[650,280,60,9,1,0],[450,350,160,35,5,0],[250,350,290,90,19,1],[100,250,400,200,45,5]]);
+ assert.deepEqual(Core.DEPTH.map(d=>d.weights),[[648,280,60,9,2.5,.5],[448,350,160,35,6,1],[249,350,290,90,19,2],[100,250,400,200,45,5]]);
  const layouts=new Set();
  for(let i=1;i<=50;i++){const w=Core.generateWorld(i);assert.deepEqual(w,Core.generateWorld(i));layouts.add(JSON.stringify(w));for(const l of w.layers){assert.ok(l.length>=2&&l.length<=3);assert.equal(new Set(l.map(r=>r.name)).size,l.length);assert.ok(l.every(r=>r.stock>=2&&r.stock<=3&&r.stock===r.initialStock))}}
  assert.ok(layouts.size>=30);
