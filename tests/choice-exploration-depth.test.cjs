@@ -39,7 +39,7 @@ test('V2 Phase2A state validation, saved world and legacy Phase1B compatibility'
  const restored=copy(c);assert.deepEqual(S.advance(c,1,'search',null,items),S.advance(restored,1,'search',null,items));
  const bad=copy(c);bad.run.world.layers[0][0].stock=99;assert.equal(S.valid(bad,lookup),false);
  const bad2=copy(c);bad2.run.world.layers[0][0].name='偽の部屋';assert.equal(S.valid(bad2,lookup),false);
- const legacy=S.begin(null,'old',123,{},[]);delete legacy.run.world;
+ const legacy=S.begin(null,'old',123,{},[]);delete legacy.run.world;delete legacy.run.events;
  assert.ok(S.valid(legacy,lookup));assert.equal(Core.preview(legacy.run,'deeper').allowed,false);assert.ok(S.valid(S.advance(legacy,0,'search',null,items).checkpoint,lookup));
 });
 test('V2 Phase2A most-deep normal rewards statistically richer than shallow, same starting seed stream',()=>{
