@@ -117,10 +117,10 @@ function eventOptions(s){return EVENTS.filter(e=>eventEligible(s,e)).map(e=>({id
 const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
 function npcStart(seed,world){
  const g={seed:seedOf((seed>>>0)^0x74a7c159)},roles=NPC_ROLES.slice();
- return {v:1,seed:g.seed,tick:0,ally:null,actors:Array.from({length:2+Math.floor(rng(g)*2)},(_,i)=>{
+ const actors=Array.from({length:2+Math.floor(rng(g)*2)},(_,i)=>{
   const role=roles.splice(Math.floor(rng(g)*roles.length),1)[0],d=role==='戦闘型'?1:0;
   return {id:i+1,role,depth:d,room:Math.floor(rng(g)*world.layers[d].length),hp:100,status:'active',loot:[],offer:role==='慎重型'?'exit':'key',interacted:false};
- })};
+ });return {v:1,seed:g.seed,tick:0,ally:null,actors};
 }
 function npcHere(s){return (s.npcs?.actors||[]).filter(n=>n.status==='active'&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)])}
 function npcPreview(s,action){
@@ -131,7 +131,7 @@ function npcPreview(s,action){
  const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
  const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:0,警戒:-Math.floor(s.alert*.1)}:{};
  const p=kind==='trade'?100:clamp((kind==='ally'?82:60)+Object.values(mods).reduce((a,b)=>a+b,0),5,98);
- return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,emergency:false};
+ return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,paymentName:payment?.name,emergency:false};
 }
 function npcOptions(s){return npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>npcPreview(s,'npc:'+n.id+':'+a))}))}
 function npcReward(s,n,catalog){
@@ -150,14 +150,14 @@ function npcAdvance(s,catalog){
    if(n.status!=='active')continue;
    const loc=s.world.layers[n.depth][n.room],visible=n.depth===depth(s)&&n.room===s.world.positions[depth(s)];
    const limit=n.role==='慎重型'?2:n.role==='財宝型'?4:3;
-   if(n.hp<=25||n.loot.length>=limit||s.remaining<=40){n.status='escaped';if(visible)log(s,'探索者'+n.id+'が財宝を持って撤退した');continue}
+   if(n.hp<=25||n.loot.length>=limit||s.remaining<=40){n.status='escaped';if(sim.ally===n.id)sim.ally=null;if(visible)log(s,'探索者'+n.id+'が財宝を持って撤退した');continue}
    const roll=rng(sim);
    if(roll<(n.role==='戦闘型'?.45:.14)&&loc.guardLoot>0){
     loc.guardLoot=0;loc.npcCleared=true;
     n.hp=Math.max(0,n.hp-(10+Math.floor(rng(sim)*26)));if(n.hp>0)npcReward(s,n,catalog);
     s.alert=clamp(s.alert+5,0,100);
     if(visible||s.alert>=45)log(s,'別の探索者の戦闘音が響いた。警戒＋5');
-    if(n.hp===0)n.status='dead';
+    if(n.hp===0){n.status='dead';if(sim.ally===n.id)sim.ally=null;}
    }else if(roll<.70&&loc.stock>0){
     const found=npcReward(s,n,catalog);
     if(found){loc.stock--;loc.npcTaken=(loc.npcTaken||0)+1;if(visible)log(s,'探索者'+n.id+'がこの部屋の財宝を回収した')}
@@ -290,7 +290,7 @@ function step(source,action,catalog=[]){
   const loc=site(s);if(loc)loc.searches++;
   if(outcome<=2){const a=reward(s,catalog);if(loc&&a)loc.stock--;const b=outcome===0&&(!loc||loc.stock>0)?reward(s,catalog):null;if(loc&&b)loc.stock--;msg=[a,b].filter(Boolean).map(x=>x.name).join('・')||'財宝なし';s.alert+=outcome===2?12:3}
   else {s.alert+=outcome===4?20:10;if(outcome===4){hurt(s,13);msg='罠で負傷'}else{encounter(s);msg='敵に遭遇'}}
-  if(!s.enemy&&s.hp>0&&rng(s)<(.04+s.alert*.0025+depth(s)*.055+(site(s)?.danger||0)*.025-(site(s)?.npcCleared?.025:0)))encounter(s);
+  if(!s.enemy&&s.hp>0&&rng(s)<(.04+s.alert*.0025+depth(s)*.055+(site(s)?.danger||0)*.025-(site(s)?.npcCleared ? .025 : 0)))encounter(s);
  }else if(action==='stealth'){
   s.fatigue+=4;
   if(outcome<=2){s.alert-=outcome===0?24:outcome===1?16:8;s.enemy=null;if(s.tactics)s.tactics.observed=0;msg='警戒を低下、敵を回避'}
