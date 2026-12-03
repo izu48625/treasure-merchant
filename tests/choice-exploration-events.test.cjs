@@ -51,5 +51,5 @@ test('V2 Phase2C event states and choices survive checkpoints; no replay on stal
  assert.ok(S.valid(n.checkpoint,lookup));assert.deepEqual(n,S.advance(copy(c),0,'event:letter:inspect',null,items));
  assert.equal(S.advance(n.checkpoint,0,'event:letter:inspect',null,items),null);
  const bad=copy(n.checkpoint);bad.run.events.flags.push('unknown');assert.equal(S.valid(bad,lookup),false);
- const legacy=copy(c);delete legacy.run.events;assert.ok(S.valid(legacy,lookup));assert.equal(C.eventOptions(legacy.run).length,0);
+ const legacy=copy(c);delete legacy.run.events;delete legacy.run.npcs;assert.ok(S.valid(legacy,lookup));assert.equal(C.eventOptions(legacy.run).length,0);
 });
