@@ -113,9 +113,66 @@ function eventPreview(s,action){
  return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
 }
 function eventOptions(s){return EVENTS.filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
+// NPCs use their own deterministic RNG stream. They act only when game time advances.
+const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
+function npcStart(seed,world){
+ const g={seed:seedOf((seed>>>0)^0x74a7c159)},roles=NPC_ROLES.slice();
+ const actors=Array.from({length:2+Math.floor(rng(g)*2)},(_,i)=>{
+  const role=roles.splice(Math.floor(rng(g)*roles.length),1)[0],d=role==='戦闘型'?1:0;
+  return {id:i+1,role,depth:d,room:Math.floor(rng(g)*world.layers[d].length),hp:100,status:'active',loot:[],offer:role==='慎重型'?'exit':'key',interacted:false};
+ });return {v:1,seed:g.seed,tick:0,ally:null,actors};
+}
+function npcHere(s){return (s.npcs?.actors||[]).filter(n=>n.status==='active'&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)])}
+function npcPreview(s,action){
+ const parts=action.split(':');if(parts.length!==3||parts[0]!=='npc')return null;
+ const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack'].includes(kind))return null;
+ const cost=kind==='attack'?20:10,eligible=npcHere(s).includes(n)&&!n.interacted&&!s.enemy&&s.remaining>=cost;
+ const payment=s.loot.filter(x=>!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
+ const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
+ const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:0,警戒:-Math.floor(s.alert*.1)}:{};
+ const p=kind==='trade'?100:clamp((kind==='ally'?82:60)+Object.values(mods).reduce((a,b)=>a+b,0),5,98);
+ return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,paymentName:payment?.name,emergency:false};
+}
+function npcOptions(s){return npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>npcPreview(s,'npc:'+n.id+':'+a))}))}
+function npcReward(s,n,catalog){
+ const temp={seed:s.npcs.seed,world:{depth:n.depth},loot:[],nextTid:1};
+ const row=reward(temp,catalog);s.npcs.seed=temp.seed;
+ if(row){delete row.tid;n.loot.push(row)}return row;
+}
+function npcAdvance(s,catalog){
+ const sim=s.npcs;if(!sim||s.status!=='playing')return;
+ const ticks=Math.min(15,Math.floor((300-s.remaining)/20));
+ while(sim.tick<ticks){
+  sim.tick++;
+  // First twenty seconds are approach time.
+  if(sim.tick===1)continue;
+  for(const n of sim.actors){
+   if(n.status!=='active')continue;
+   const loc=s.world.layers[n.depth][n.room],visible=n.depth===depth(s)&&n.room===s.world.positions[depth(s)];
+   const limit=n.role==='慎重型'?2:n.role==='財宝型'?4:3;
+   if(n.hp<=25||n.loot.length>=limit||s.remaining<=40){n.status='escaped';if(sim.ally===n.id)sim.ally=null;if(visible)log(s,'探索者'+n.id+'が財宝を持って撤退した');continue}
+   const roll=rng(sim);
+   if(roll<(n.role==='戦闘型'?.45:.14)&&loc.guardLoot>0){
+    loc.guardLoot=0;loc.npcCleared=true;
+    n.hp=Math.max(0,n.hp-(10+Math.floor(rng(sim)*26)));if(n.hp>0)npcReward(s,n,catalog);
+    s.alert=clamp(s.alert+5,0,100);
+    if(visible||s.alert>=45)log(s,'別の探索者の戦闘音が響いた。警戒＋5');
+    if(n.hp===0){n.status='dead';if(sim.ally===n.id)sim.ally=null;}
+   }else if(roll<.70&&loc.stock>0){
+    const found=npcReward(s,n,catalog);
+    if(found){loc.stock--;loc.npcTaken=(loc.npcTaken||0)+1;if(visible)log(s,'探索者'+n.id+'がこの部屋の財宝を回収した')}
+   }else{
+    if(n.depth<3&&n.role!=='慎重型'&&rng(sim)<.55){n.depth++;n.room=Math.floor(rng(sim)*s.world.layers[n.depth].length)}
+    else n.room=(n.room+1)%s.world.layers[n.depth].length;
+    if(n.depth===depth(s)&&n.room===s.world.positions[depth(s)])log(s,'近くに別の探索者が現れた');
+   }
+  }
+ }
+}
 function start(seed,gear={}){
+ const world=generateWorld(seedOf(seed));
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world:generateWorld(seedOf(seed)),tactics:{observed:0},events:eventStart(seedOf(seed)),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,npcs:npcStart(seedOf(seed),world),tactics:{observed:0},events:eventStart(seedOf(seed)),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -125,6 +182,7 @@ function distribution(p){
 function preview(s,action){
  if(!s||s.status!=='playing'||typeof action!=='string')return null;
  if(action.startsWith('event:'))return eventPreview(s,action);
+ if(action.startsWith('npc:'))return npcPreview(s,action);
  if(!['search','stealth','fight','retreat','move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(action))return null;
  const d=depth(s),loc=site(s),profile=DEPTH[d];
  if(['move','deeper','back'].includes(action)){
@@ -153,6 +211,7 @@ function preview(s,action){
  const modifiers={装備:s.gear[action],負傷:-Math.floor((100-s.hp)*.10),疲労:-Math.floor(s.fatigue*(action==='fight'?.22:.17)),
   警戒:-Math.floor(s.alert*(action==='search'?.18:action==='fight'?.08:.23)),
   重量:-Math.floor(heavy*(action==='stealth'?19:action==='retreat'?12:5)),敵:enemy?(action==='fight'?-enemy.penalty:action==='retreat'?-10:-5):0,
+  共闘:action==='fight'&&s.npcs?.ally?12:0,
   弱点:action==='fight'?(s.tactics?.observed||0):0,対重装:action==='fight'&&enemy?.kind==='重装型'?(s.gear.armorBonus||0):0,
   深度:-profile.penalty,地点:action==='search'&&loc?-loc.danger*4:0,
   時間:action==='retreat'&&(emergency||cost>s.remaining)?-12:0};
@@ -184,13 +243,30 @@ function step(source,action,catalog=[]){
   if(action==='move')s.world.positions[old]=(s.world.positions[old]+1)%s.world.layers[old].length;
   else s.world.depth+=action==='deeper'?1:-1;
   if(action==='deeper')s.alert=clamp(s.alert+4,0,100);
-  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};return s;
+  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);return s;
  }
  const roll=rng(s)*100;let cursor=0,outcome=4;
  for(let i=0;i<p.odds.length;i++){cursor+=p.odds[i];if(roll<cursor){outcome=i;break}}
  s.turns++;const oldTime=s.remaining;s.remaining=Math.max(0,s.remaining-p.cost);
  const label=CFG.names[outcome];let msg='';
- if(p.event){
+ if(p.npc){
+  const n=s.npcs.actors.find(x=>x.id===p.npc.id);n.interacted=true;
+  if(p.kind==='trade'||p.kind==='ally'){
+   if(outcome<=2){
+    const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];delete paid.tid;n.loot.push(paid);
+    if(p.kind==='trade'){if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者と財宝を交換し'+(n.offer==='key'?'金庫の鍵':'非常出口情報')+'を得た'}
+    else{s.npcs.ally=n.id;msg='財宝を分けて協力を約束：次の戦闘＋12ポイント'}
+   }else{s.alert+=8;msg='協力を断られた。財宝は手元に残った'}
+  }else{
+   s.alert+=20;s.fatigue+=12;
+   if(outcome<=2){
+    if(outcome>0)hurt(s,outcome===1?8:20);
+    if(s.hp>0){n.hp=0;n.status='dead';for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者を倒し所持財宝と情報を回収'}
+    else msg='探索者との戦闘で死亡'
+   }else{hurt(s,outcome===3?25:40);n.hp=Math.max(1,n.hp-15);msg='探索者との戦闘に失敗・負傷'}
+  }
+  s.fatigue+=3;
+ }else if(p.event){
   const c=p.choice,effect=outcome<=1?c.win:outcome===2?(c.partial||c.win):c.fail;
   s.events.done.push(p.event.id);
   if(effect){
@@ -214,13 +290,13 @@ function step(source,action,catalog=[]){
   const loc=site(s);if(loc)loc.searches++;
   if(outcome<=2){const a=reward(s,catalog);if(loc&&a)loc.stock--;const b=outcome===0&&(!loc||loc.stock>0)?reward(s,catalog):null;if(loc&&b)loc.stock--;msg=[a,b].filter(Boolean).map(x=>x.name).join('・')||'財宝なし';s.alert+=outcome===2?12:3}
   else {s.alert+=outcome===4?20:10;if(outcome===4){hurt(s,13);msg='罠で負傷'}else{encounter(s);msg='敵に遭遇'}}
-  if(!s.enemy&&s.hp>0&&rng(s)<(.04+s.alert*.0025+depth(s)*.055+(site(s)?.danger||0)*.025))encounter(s);
+  if(!s.enemy&&s.hp>0&&rng(s)<(.04+s.alert*.0025+depth(s)*.055+(site(s)?.danger||0)*.025-(site(s)?.npcCleared ? .025 : 0)))encounter(s);
  }else if(action==='stealth'){
   s.fatigue+=4;
   if(outcome<=2){s.alert-=outcome===0?24:outcome===1?16:8;s.enemy=null;if(s.tactics)s.tactics.observed=0;msg='警戒を低下、敵を回避'}
   else{s.alert+=outcome===4?20:12;encounter(s);if(outcome===4)hurt(s,12);msg='発見された'}
  }else if(action==='fight'){
-  s.fatigue+=12;s.alert+=(outcome===0?12:20)+(s.gear.noise||0);if(s.tactics)s.tactics.observed=0;
+  s.fatigue+=12;s.alert+=(outcome===0?12:20)+(s.gear.noise||0);if(s.npcs)s.npcs.ally=null;if(s.tactics)s.tactics.observed=0;
   if(outcome<=2){if(outcome>0)hurt(s,outcome===1?8:24);if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+a.name:'')}else msg='相討ちで死亡・戦利品なし'}
   else{hurt(s,outcome===3?26:45);msg='負傷・敵は残存'}
  }else{
@@ -235,7 +311,7 @@ function step(source,action,catalog=[]){
  s.alert=clamp(s.alert,0,100);s.fatigue=clamp(s.fatigue,0,100);
  if(s.hp===0)finish(s,'lost');
  if(oldTime>0&&s.remaining===0&&s.status==='playing')msg+='／時間切れ・緊急撤退へ';
- log(s,label+'：'+msg);s.last={action,outcome,p:p.p,cost:p.cost};
+ log(s,label+'：'+msg);s.last={action,outcome,p:p.p,cost:p.cost};npcAdvance(s,catalog);
  return s;
 }
 function protect(source,tid){
@@ -250,7 +326,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,eventStart,eventOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

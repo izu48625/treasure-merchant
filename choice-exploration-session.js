@@ -23,7 +23,8 @@ function valid(c,lookup){
    for(let i=0;i<layer.length;i++){
     const a=layer[i],b=original[i];
     if(!a||a.name!==b.name||a.initialStock!==b.initialStock||a.danger!==b.danger||!integer(a.stock,0,b.initialStock)||!integer(a.searches,0,s.turns)||!integer(a.guardLoot,0,1))return false;
-    if(b.initialStock-a.stock>a.searches*2)return false;
+    if(a.npcTaken!==undefined&&(!s.npcs||!integer(a.npcTaken,0,b.initialStock))||a.npcCleared!==undefined&&(!s.npcs||a.npcCleared!==true||a.guardLoot!==0))return false;
+    if(b.initialStock-a.stock>a.searches*2+(a.npcTaken||0)|| (a.npcTaken||0)>b.initialStock-a.stock)return false;
    }
   }
  }
@@ -35,6 +36,17 @@ function valid(c,lookup){
  if(s.events!==undefined){
   const e=s.events;
   if(!s.world||!e||e.v!==1||e.cacheDepth!==Core.eventStart(s.initialSeed).cacheDepth||!Array.isArray(e.flags)||!unique(e.flags)||!e.flags.every(f=>Core.EVENT_FLAGS.includes(f))||!Array.isArray(e.done)||!unique(e.done)||!e.done.every(id=>Core.EVENTS.some(x=>x.id===id))||e.done.length>s.turns)return false;
+ }
+ if(s.npcs!==undefined){
+  const sim=s.npcs;if(!sim||!s.world||!s.events||sim.v!==1||!integer(sim.seed,1,4294967295)||!integer(sim.tick,0,Math.floor((300-s.remaining)/20))||!Array.isArray(sim.actors))return false;
+  const original=Core.npcStart(s.initialSeed,Core.generateWorld(s.initialSeed)).actors;
+  if(sim.actors.length!==original.length)return false;
+  for(let i=0;i<sim.actors.length;i++){
+   const n=sim.actors[i],o=original[i];
+   if(!n||n.id!==o.id||n.role!==o.role||n.offer!==o.offer||!integer(n.depth,0,3)||!integer(n.room,0,s.world.layers[n.depth].length-1)||!integer(n.hp,0,100)||!['active','escaped','dead'].includes(n.status)||(n.status==='dead')!==(n.hp===0)||typeof n.interacted!=='boolean'||!Array.isArray(n.loot)||n.loot.length>20)return false;
+   if(!n.loot.every(x=>{const it=x&&lookup(x.id);return !!it&&integer(x.q,0,3)&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)&&x.tid===undefined}))return false;
+  }
+  if(sim.ally!==null&&!sim.actors.some(n=>n.id===sim.ally&&n.status==='active'&&n.interacted))return false;
  }
  function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;

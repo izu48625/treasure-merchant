@@ -21,7 +21,7 @@ test('V2 Phase2A depth progression costs time, increases withdrawal risk and blo
  s=Core.step(s,'back',items);assert.equal(Core.depth(s),2);assert.equal(s.remaining,245);
 });
 test('V2 Phase2A stock depletes only on actual reward, never replenishes on revisit or discard',()=>{
- let s=Core.start(345),initial=Core.site(s).stock;
+ let s=Core.start(345),initial=Core.site(s).stock;delete s.npcs; // isolate player-only depletion
  s=outcome(s,'search',n=>n.last.outcome===4&&n.enemy===null);assert.equal(Core.site(s).stock,initial);
  while(Core.site(s).stock>0){s=outcome(s,'search',n=>n.last.outcome<=2&&n.enemy===null)}
  assert.equal(s.loot.length,initial);assert.equal(Core.preview(s,'search').allowed,false);
@@ -39,7 +39,7 @@ test('V2 Phase2A state validation, saved world and legacy Phase1B compatibility'
  const restored=copy(c);assert.deepEqual(S.advance(c,1,'search',null,items),S.advance(restored,1,'search',null,items));
  const bad=copy(c);bad.run.world.layers[0][0].stock=99;assert.equal(S.valid(bad,lookup),false);
  const bad2=copy(c);bad2.run.world.layers[0][0].name='偽の部屋';assert.equal(S.valid(bad2,lookup),false);
- const legacy=S.begin(null,'old',123,{},[]);delete legacy.run.world;delete legacy.run.events;
+ const legacy=S.begin(null,'old',123,{},[]);delete legacy.run.world;delete legacy.run.events;delete legacy.run.npcs;
  assert.ok(S.valid(legacy,lookup));assert.equal(Core.preview(legacy.run,'deeper').allowed,false);assert.ok(S.valid(S.advance(legacy,0,'search',null,items).checkpoint,lookup));
 });
 test('V2 Phase2A most-deep normal rewards statistically richer than shallow, same starting seed stream',()=>{
