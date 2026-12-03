@@ -68,7 +68,14 @@ function buildRole(g){
  scores.sort((a,b)=>b[1]-a[1]);return scores[0][1]<5?'無装備・汎用型':scores[0][0];
 }
 // Declarative event graph. Effects are applied by a common interpreter; flags are raid-local.
-const EVENT_FLAGS=Object.freeze(['clue','key','exit','secret','trapKnown','panelOff']);
+const EVENT_FLAGS=Object.freeze(['clue','key','exit','secret','trapKnown','panelOff','dossier']);
+const CARRY_FLAGS=Object.freeze(['clue','trapKnown','key','dossier']);
+// Only settled expeditions can provide carryover. Routes and alarm switches are raid-local.
+function carryFrom(s){
+ if(!s?.events||!['escaped','lost'].includes(s.status))return [];
+ const e=s.events;
+ return CARRY_FLAGS.filter(f=>e.flags.includes(f)&&(s.status==='escaped'||f!=='key'&&(e.inherited||[]).includes(f)));
+}
 const EVENTS=Object.freeze([
  {id:'letter',title:'旧所有者の手紙',text:'地下に何かを隠した記録が残っている。',min:0,max:1,searched:true,choices:[
   {id:'read',label:'手紙を解読',cost:15,base:85,stat:'search',hint:'金庫の情報／失敗時は警戒上昇',win:{flags:['clue'],msg:'地下金庫の所在を突き止めた'},partial:{flags:['clue'],alert:8,msg:'金庫の所在を解読したが物音を立てた'},fail:{alert:6,msg:'解読できなかった'}},
@@ -83,6 +90,7 @@ const EVENTS=Object.freeze([
  {id:'vault',title:'地下金庫',text:'金庫の扉が見つかった。手段によって警備状況が変わる。',min:2,max:3,any:['clue','key'],choices:[
   {id:'unlock',label:'鍵で開ける',cost:10,base:100,require:['key'],hint:'鍵を消費／高級財宝2点',win:{consume:['key'],reward:2,table:'vault',msg:'金庫を安全に開けた'}},
   {id:'break',label:'強引に開錠',cost:20,base:60,stat:'fight',bonusFlag:'trapKnown',hint:'高級財宝／警報・負傷の危険',win:{alert:24,reward:2,table:'vault',msg:'強引に開けた。警報が鳴った'},partial:{alert:35,hp:-12,reward:1,table:'vault',enemy:true,msg:'一部回収したが増援が来た'},fail:{alert:30,hp:-18,enemy:true,msg:'開錠に失敗し警備兵に発見された'}},
+  {id:'ledger',label:'家宝の目録を回収',cost:20,base:100,forbid:['dossier'],forbidInherited:['dossier'],hint:'財宝を諦める／生還すると次回の最深層に秘蔵品の間',win:{flags:['dossier'],msg:'家宝の目録を確保した。生還すれば次回以降に使える'}},
   {id:'survey',label:'構造を調べる',cost:15,base:80,stat:'scan',hint:'財宝を諦め、隠し通路を発見',win:{flags:['secret'],msg:'金庫裏の隠し通路を発見'},partial:{flags:['exit'],alert:10,msg:'隠し通路は不明だが非常出口を発見'},fail:{alert:8,msg:'通路は見つからなかった'}}
  ]},
  {id:'passage',title:'壁の向こうから風が吹く',text:'建物の奥に抜け道があるかもしれない。',min:2,max:3,searched:true,choices:[
@@ -96,18 +104,23 @@ const EVENTS=Object.freeze([
  {id:'cache',title:'罠付きの小箱',text:'貴重品らしいが、扉に仕掛けがある。',min:1,max:3,searched:true,choices:[
   {id:'disarm',label:'罠を解除する',cost:15,base:72,stat:'search',bonusFlag:'trapKnown',hint:'特殊財宝／失敗時負傷',win:{reward:1,table:'cache',msg:'仕掛けを解除し財宝を入手'},partial:{reward:1,table:'cache',hp:-8,msg:'財宝を得たが軽傷'},fail:{hp:-16,alert:10,msg:'罠が作動した'}},
   {id:'study',label:'仕掛けを観察する',cost:10,base:100,hint:'他の罠への知識を取得',win:{flags:['trapKnown'],msg:'罠の構造を覚えた'}}
+ ]},
+ {id:'heirloom',title:'目録に記された秘蔵品の間',text:'前回までに持ち帰った目録を頼りに、隠された収蔵室を特定した。',min:3,max:3,inherited:['dossier'],any:['dossier'],choices:[
+  {id:'unlock',label:'金庫の鍵で開ける',cost:25,base:100,require:['key'],hint:'鍵・目録を消費／Legendary以上1点',win:{consume:['key','dossier'],reward:1,table:'heirloom',msg:'目録の秘蔵品を回収した'}},
+  {id:'force',label:'強引に開ける',cost:30,base:52,stat:'fight',bonusFlag:'trapKnown',hint:'目録を消費して高級財宝／負傷・増援の危険',win:{consume:['dossier'],reward:1,table:'heirloom',alert:25,msg:'秘蔵品を奪った。警報が鳴った'},partial:{consume:['dossier'],reward:1,table:'heirloom',hp:-18,alert:35,enemy:true,msg:'秘蔵品を回収したが負傷し増援が来た'},fail:{hp:-20,alert:30,enemy:true,msg:'開錠失敗。目録は残った'}},
+  {id:'leave',label:'今回は諦める',cost:5,base:100,hint:'目録を温存／生還を優先',win:{msg:'秘蔵品の間を後にした'}}
  ]}
 ]);
-const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1]});
-function eventStart(seed){const g={seed:seedOf((seed>>>0)^0xc2b2ae35)};return {v:1,flags:[],done:[],cacheDepth:1+Math.floor(rng(g)*3)}}
+const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1],heirloom:[0,0,0,0,850,150]});
+function eventStart(seed,carry=[]){const g={seed:seedOf((seed>>>0)^0xc2b2ae35)},inherited=CARRY_FLAGS.filter(f=>carry.includes(f));return {v:1,flags:inherited.slice(),inherited,done:[],cacheDepth:1+Math.floor(rng(g)*3)}}
 function eventEligible(s,e){
  const q=s.events,d=depth(s);
- return !!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth);
+ return !!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.inherited||e.inherited.every(f=>q.inherited?.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth);
 }
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
  const e=EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
- const allowed=eventEligible(s,e)&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)));
+ const allowed=eventEligible(s,e)&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
  const modifiers=c.base===100?{}:{装備:s.gear[c.stat]||0,警戒:-Math.floor(s.alert*.12),疲労:-Math.floor(s.fatigue*.1),知識:c.bonusFlag&&s.events.flags.includes(c.bonusFlag)?15:0};
  const p=c.base===100?100:clamp(c.base+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
  return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
@@ -169,10 +182,10 @@ function npcAdvance(s,catalog){
   }
  }
 }
-function start(seed,gear={}){
+function start(seed,gear={},carry=[]){
  const world=generateWorld(seedOf(seed));
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,npcs:npcStart(seedOf(seed),world),tactics:{observed:0},events:eventStart(seedOf(seed)),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,npcs:npcStart(seedOf(seed),world),tactics:{observed:0},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -326,7 +339,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
