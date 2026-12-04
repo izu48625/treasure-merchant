@@ -11416,7 +11416,7 @@ test('V2 Phase2B production equipped pack and shoes modify saved odds, contextua
  assert.equal(c.run.gear.capacity,16);assert.equal(c.run.gear.search,3);assert.ok(c.run.gear.stealth>0);
  assert.equal(c.run.gear.carriedKg,1.5);
  act('deeper',{rev:'0'});assert.equal(state.choiceRun.run.fatigue,6);
- assert.match(t.contents(),/休息 100%/);
+ act('events');assert.match(t.contents(),/休息 100%/);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.run.fatigue,0);assert.equal(state.choiceRun.run.remaining,260);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.rev,2);
 });
