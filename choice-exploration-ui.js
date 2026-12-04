@@ -13,7 +13,7 @@ function create(items,session=null){
  let trialRun=null,panel='',panelRaid=null;
  const current=()=>session?session.get()?.run||null:trialRun;
  const revision=()=>session?.get()?.rev;
- function start(){const seed=root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Date.now();if(session)session.begin(seed);else trialRun=Core.start(seed,{},Core.carryFrom(trialRun),true,true);panel='';panelRaid=null}
+ function start(){const seed=root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Date.now();if(session)session.begin(seed);else trialRun=Core.start(seed,{},Core.carryFrom(trialRun),true,true,true);panel='';panelRaid=null}
  function button(action,label,disabled=false,extra=''){return '<button type="button" data-explore="choice-'+action+'" '+extra+(session&&revision()!==undefined?' data-rev="'+revision()+'"':'')+(disabled?' disabled':'')+'>'+label+'</button>'}
  function action(type,data={}){
   const run=current();
