@@ -13,19 +13,19 @@ function create(items,session=null){
  let trialRun=null,panel='',panelRaid=null;
  const current=()=>session?session.get()?.run||null:trialRun;
  const revision=()=>session?.get()?.rev;
- function start(){const seed=root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Date.now();if(session)session.begin(seed);else trialRun=Core.start(seed,{},Core.carryFrom(trialRun),true);panel='';panelRaid=null}
+ function start(){const seed=root.crypto?.getRandomValues?root.crypto.getRandomValues(new Uint32Array(1))[0]:Date.now();if(session)session.begin(seed);else trialRun=Core.start(seed,{},Core.carryFrom(trialRun),true,true);panel='';panelRaid=null}
  function button(action,label,disabled=false,extra=''){return '<button type="button" data-explore="choice-'+action+'" '+extra+(session&&revision()!==undefined?' data-rev="'+revision()+'"':'')+(disabled?' disabled':'')+'>'+label+'</button>'}
  function action(type,data={}){
   const run=current();
   if(type==='start'){if(!run||run.status!=='playing')start();return}
   if(!run)return;
-  if(['details','bag','events','map','journal','menu','panel-close'].includes(type)){panelRaid=session?.get()?.id??run.initialSeed;panel=type==='panel-close'||panel===type?'':type;return}
+  if(['details','bag','events','map','journal','menu','search-methods','panel-close'].includes(type)){panelRaid=session?.get()?.id??run.initialSeed;panel=type==='panel-close'||panel===type?'':type;return}
   if(type==='protect'||type==='discard'){
    const tid=Number(data.tid);
    if(type==='discard'&&(!root.confirm||!root.confirm('この財宝を放棄しますか？')))return;
    if(session)session.advance(Number(data.rev),type,tid);else trialRun=Core[type](run,tid)||run;return;
   }
-  if(labels[type]||['move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(type)||type.startsWith('event:')||type.startsWith('npc:')||type.startsWith('tool:')||type.startsWith('map:')){if(session)session.advance(Number(data.rev),type);else trialRun=Core.step(run,type,catalog)||run;panel='';}
+  if(labels[type]||['move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(type)||type.startsWith('event:')||type.startsWith('npc:')||type.startsWith('tool:')||type.startsWith('map:')||type.startsWith('search:')){if(session)session.advance(Number(data.rev),type);else trialRun=Core.step(run,type,catalog)||run;panel='';}
  }
  function metric(label,num,max,kind=''){return '<div class="choice-meter '+kind+'"><span>'+label+'</span><strong>'+num+'</strong><meter min="0" max="'+max+'" value="'+num+'"></meter></div>'}
  function view(){
@@ -63,6 +63,8 @@ function create(items,session=null){
   const recent=s.log[s.log.length-1]?.text||'';
   const outcomeClass=last?(last.outcome<2?'good':last.outcome===2?'partial':'bad'):'neutral';
   const roomName=loc?.name||'豪邸入口';
+  const clue=Core.roomClue(s);
+  const methodPanel='<p class="choice-note">通常探索はメイン画面からワンタップ。特殊な方法は時間とリスクを比較して選択できます。</p>'+Core.searchOptions(s).map(m=>button(m.action,esc(m.name)+' '+m.p+'%・'+m.cost+'秒<small>'+esc(m.text)+'</small>',!m.allowed)).join('');
   function mainAction(a,n){
    const p=Core.preview(s,a);
    return button(a,'<strong>'+n+' <b>'+p.p+'%</b></strong><small>'+p.cost+'秒</small>',!p.allowed,'class="choice-action choice-'+a+'"');
@@ -73,13 +75,13 @@ function create(items,session=null){
   const chanceDetails='<div class="choice-odds">'+Object.keys(labels).concat(['observe','rest']).map(a=>{const p=Core.preview(s,a);return '<section><h3>'+({observe:'観察',rest:'休息'}[a]||labels[a])+' '+p.p+'%</h3><p>'+Core.CFG.names.map((n,i)=>n+' '+p.odds[i]+'%').join(' ／ ')+'</p><p>'+Object.entries(p.modifiers).filter(([,v])=>v).map(([k,v])=>k+(v>0?'+':'')+v).join('・')+'</p></section>'}).join('')+'</div>';
   const pause=session?'<button type="button" class="choice-menu-item" data-tab="home">探索を中断して商会へ</button>':button('close','探索を中断',false,'class="choice-menu-item"');
   const menu='<div class="choice-menu-items">'+button('journal','探索記録・取得情報',false,'class="choice-menu-item"')+button('details','装備・確率詳細',false,'class="choice-menu-item"')+button('map','探索地図',false,'class="choice-menu-item"')+button('events','特殊行動・撤退経路',false,'class="choice-menu-item"')+pause+'</div><p class="choice-note">判断中は時間が進みません。</p>';
-  const panels={bag:['バッグ・安全ポーチ',bagPanel],map:['移動・探索地図',mapIntel+worldPanel],journal:['探索記録',logs+intel],details:['装備・確率詳細',(envActive?'<p class="choice-note">環境：'+esc(env.name)+' ／ '+esc(env.text)+'</p>':'')+profile+chanceDetails],events:['周囲の状況',toolPanel+rivals+eventPanel+routePanel+tactical+(!eventCount?'<p>今は特別な行動はありません。</p>':'')],menu:['探索メニュー',menu]};
+  const panels={'search-methods':['探索方法',methodPanel],bag:['バッグ・安全ポーチ',bagPanel],map:['移動・探索地図',mapIntel+worldPanel],journal:['探索記録',logs+intel],details:['装備・確率詳細',(envActive?'<p class="choice-note">環境：'+esc(env.name)+' ／ '+esc(env.text)+'</p>':'')+profile+chanceDetails],events:['周囲の状況',toolPanel+rivals+eventPanel+routePanel+tactical+(!eventCount?'<p>今は特別な行動はありません。</p>':'')],menu:['探索メニュー',menu]};
   const sheet=panel&&panels[panel]?'<div class="choice-sheet-shade">'+button('panel-close','閉じる',false,'class="choice-sheet-backdrop" aria-label="詳細を閉じる"')+'<section class="choice-sheet" role="dialog" aria-modal="true" aria-label="'+panels[panel][0]+'"><header><h2>'+panels[panel][0]+'</h2>'+button('panel-close','×',false,'aria-label="閉じる"')+'</header><div class="choice-sheet-content">'+panels[panel][1]+'</div></section></div>':'';
   const eventTitle=availableEvents[0]?.title||tools[0]?.title||(availableNpcs.length?'他の探索者がいる':specialRoutes.includes('escape-secret')?'隠し通路が使える':specialRoutes.includes('escape-exit')?'非常出口が使える':'休息できる');
   const eventButton=eventCount&&!emergency?button('events','<span>'+esc(eventTitle)+(eventCount>1?' <small>＋'+(eventCount-1)+'</small>':'')+'</span><b>›</b>',false,'class="choice-context"'):'';
   const hud='<div class="choice-metrics">'+metric('体力',s.hp,100,'hp')+metric('警戒',s.alert,100,'alert')+metric('疲労',s.fatigue,100,'fatigue')+'</div>';
   const bagButton=button('bag','<span>バッグ '+s.loot.length+'点 <small>'+Core.weight(s).toFixed(1)+' / '+s.gear.capacity+'kg</small></span><strong>'+Core.value(s).toLocaleString()+' <b>›</b></strong>',false,'class="choice-bagbar"');
-  return '<section class="choice-screen choice-raid choice-minimal '+danger+envClass+'" data-depth="'+d+'"><div class="choice-raid-inner"><header class="choice-raid-top"><div><small>放棄された豪邸</small><h1>'+Core.DEPTH[d].name+' <span> '+(d+1)+'/4</span></h1></div><div class="choice-timer '+(s.remaining<=60?'urgent':'')+'"><small>残り時間</small><strong>'+Math.floor(s.remaining/60)+':'+String(s.remaining%60).padStart(2,'0')+'</strong></div>'+button('menu','⋯',false,'class="choice-pause" aria-label="探索メニュー"')+'</header>'+hud+'<div class="choice-scene" aria-label="'+esc(roomName)+'"><div class="choice-scene-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="choice-scene-top">'+(envActive?'<span class="choice-environment" title="'+esc(env.text)+'">'+esc(env.name)+'</span>':'')+(danger!=='calm'?'<span class="choice-threat">'+(emergency?'TIME OUT':s.enemy?'ENEMY CONTACT':s.alert>=75?'HIGH ALERT':'CAUTION')+'</span>':'')+'</div><div class="choice-scene-info"><h2>'+esc(roomName)+'</h2><p>'+(emergency?'時間切れ：緊急撤退のみ':s.enemy?'敵接近：'+esc(s.enemy.kind):loc?'残存財宝 '+loc.stock+'点'+(loc.npcTaken?' ／ 他の探索者の痕跡':''):'探索中')+'</p><div class="choice-feedback '+outcomeClass+'" role="status"><strong>'+esc(outcome)+'</strong><p>'+esc(recent)+'</p></div></div></div>'+eventButton+'<div class="choice-actions '+(emergency?'single':'')+'" aria-label="主要行動">'+actions+'</div>'+bagButton+'</div>'+sheet+'</section>';
+  return '<section class="choice-screen choice-raid choice-minimal '+danger+envClass+'" data-depth="'+d+'"><div class="choice-raid-inner"><header class="choice-raid-top"><div><small>放棄された豪邸</small><h1>'+Core.DEPTH[d].name+' <span> '+(d+1)+'/4</span></h1></div><div class="choice-timer '+(s.remaining<=60?'urgent':'')+'"><small>残り時間</small><strong>'+Math.floor(s.remaining/60)+':'+String(s.remaining%60).padStart(2,'0')+'</strong></div>'+button('menu','⋯',false,'class="choice-pause" aria-label="探索メニュー"')+'</header>'+hud+'<div class="choice-scene" aria-label="'+esc(roomName)+'"><div class="choice-scene-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div class="choice-scene-top">'+(envActive?'<span class="choice-environment" title="'+esc(env.text)+'">'+esc(env.name)+'</span>':'')+(danger!=='calm'?'<span class="choice-threat">'+(emergency?'TIME OUT':s.enemy?'ENEMY CONTACT':s.alert>=75?'HIGH ALERT':'CAUTION')+'</span>':'')+'</div><div class="choice-scene-info"><h2>'+esc(roomName)+'</h2><p>'+(emergency?'時間切れ：緊急撤退のみ':s.enemy?'敵接近：'+esc(s.enemy.kind):loc?'残存財宝 '+loc.stock+'点'+(loc.npcTaken?' ／ 他の探索者の痕跡':''):'探索中')+'</p>'+(clue&&!emergency&&!s.enemy?'<p class="choice-note">'+esc(clue)+'</p>':'')+(s.roomSearch&&!emergency&&!s.enemy&&loc?.stock>0?button('search-methods','探索方法を選ぶ ›',false,'class="choice-menu-item"'):'')+'<div class="choice-feedback '+outcomeClass+'" role="status"><strong>'+esc(outcome)+'</strong><p>'+esc(recent)+'</p></div></div></div>'+eventButton+'<div class="choice-actions '+(emergency?'single':'')+'" aria-label="主要行動">'+actions+'</div>'+bagButton+'</div>'+sheet+'</section>';
  }
  return {view,action,get state(){return current()}};
 }
