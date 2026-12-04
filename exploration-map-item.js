@@ -14,6 +14,12 @@ const item=Object.freeze({
  id:MAP_ID,name:'施設案内図',rarity:'C',category:'道具・旅行',group:'現代・生活',
  equipmentSlot:'tool',base:850,image:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)
 });
-root.TreasureMapItem=Object.freeze({id:MAP_ID,item});
+const variants=Object.freeze([
+ ['ITM-00902','古い見取り図','R',3500],
+ ['ITM-00903','詳細施設案内図','SR',8500],
+ ['ITM-00904','機密設計図','SSR',48000],
+ ['ITM-00905','財宝の所在記録','UR',260000]
+].map(([id,name,rarity,base])=>Object.freeze({...item,id,name,rarity,base,v2Only:true,image:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg.replace('施設案内図',name))})));
+root.TreasureMapItem=Object.freeze({id:MAP_ID,item,variants});
 if(typeof module!=='undefined'&&module.exports)module.exports=root.TreasureMapItem;
 })(typeof globalThis!=='undefined'?globalThis:this);

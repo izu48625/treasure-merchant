@@ -65,7 +65,7 @@ const ITEM_WEIGHT_TENTHS={
  'ITM-00005':50,'ITM-00006':2,'ITM-00007':5,'ITM-00008':25,
  'ITM-00009':20,'ITM-00010':18,'ITM-00011':12,'ITM-00012':2,
  'ITM-00013':15,'ITM-00014':10,'ITM-00015':6,'ITM-00016':1,
- 'ITM-00017':17,'ITM-00018':45,'ITM-00019':35,'ITM-00020':22,'ITM-00901':2
+ 'ITM-00017':17,'ITM-00018':45,'ITM-00019':35,'ITM-00020':22,'ITM-00901':2,'ITM-00902':2,'ITM-00903':2,'ITM-00904':2,'ITM-00905':2
 };
 const weightTenths=id=>ITEM_WEIGHT_TENTHS[id]??Math.round((window.TreasureEquipmentPilot?.forItem(id)?.weight??1)*10);
 const formatWeight=tenth=>(tenth/10).toFixed(1);
@@ -378,7 +378,7 @@ function pilotDefinition(g){return g&&window.TreasureEquipmentPilot?.forItem(g.i
 function gearStats(equip=state.exploreEquip){
  const gear=Object.fromEntries(EQUIP_SLOTS.map(kind=>[kind,gearItem(kind,equip)]));
  const bonus=g=>g?RARITY.indexOf(g.it.rarity)*3+g.entry.q*2+4:0;
- const legacy=g=>pilotDefinition(g)||g?.it.id===MAP_ITEM_ID?0:bonus(g);
+ const legacy=g=>pilotDefinition(g)||g?.it.id===MAP_ITEM_ID||g?.it.v2Only?0:bonus(g);
  const qualityBonus=[.95,1,1.07,1.15];
  const profile=g=>{
   if(!g)return {uid:0,name:'素手',style:'unarmed',attack:14};
@@ -451,7 +451,8 @@ function gearSelect(kind){
  }).join('')+
  '</select>'+(()=>{
   const p=pilotDefinition(chosen);
-  if(chosen?.it.id===MAP_ITEM_ID)return '<small class="exp-equip-stats">詳細地図を表示（出撃装備・ロスト対象）</small>';
+  if(chosen?.it.id===MAP_ITEM_ID)return '<small class="exp-equip-stats">基本案内図・非常口（出撃装備・ロスト対象）</small>';
+  if(chosen?.it.v2Only&&window.TreasureChoiceCore?.FIELD_TOOLS[chosen.it.id])return '<small class="exp-equip-stats">'+escapeHTML(window.TreasureChoiceCore.FIELD_TOOLS[chosen.it.id].text)+'（V2専用・ロスト対象）</small>';
   if(!p)return '';
   const role=window.TreasureEquipmentPilot?.roleFor(chosen.it.id)||'';
   let info;
@@ -984,8 +985,8 @@ function chooseLoot(type,areaId=DEFAULT_AREA){
  let tier=pickWeighted(weights.map((_,i)=>i),i=>weights[i]);
  if(!Number.isInteger(tier))tier=0;
  const rarity=RARITY[clamp(tier+(type===3?1:0),0,RARITY.length-1)];
- let pool=ITEMS.filter(it=>it.rarity===rarity);
- if(!pool.length)pool=ITEMS;
+ let pool=ITEMS.filter(it=>!it.v2Only&&it.rarity===rarity);
+ if(!pool.length)pool=ITEMS.filter(it=>!it.v2Only);
  const area=areaProfile(areaId);
  const picked=pickWeighted(pool,it=>area.groupWeights[it.group]||1);
  return {id:picked.id,q:quality(picked.rarity)};
@@ -1194,7 +1195,7 @@ function containerReward(kind,theme,supplyTier,mapVersion=4){
   weights=weights.map((v,i)=>i===5?Math.max(1,v):v);
  }
  const tier=pickWeighted(weights.map((_,i)=>i),i=>weights[i]);
- const pool=ITEMS.filter(it=>it.rarity===RARITY[tier]);
+ const pool=ITEMS.filter(it=>!it.v2Only&&it.rarity===RARITY[tier]);
  const themes={sports:/バット|竹刀|木刀|スポーツ|シューズ|防具/,
   hardware:/ハンマー|レンチ|チェーンソー|スコップ|チェーン|工具/,
   clinic:/薬|医療|包帯|マスク/,jewelry:/宝石|ダイヤ|指輪|ペンダント|冠|金/,

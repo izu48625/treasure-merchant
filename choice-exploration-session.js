@@ -4,6 +4,8 @@
 const Core=root.TreasureChoiceCore||(typeof require==='function'?require('./choice-exploration-core.js'):null);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const unique=a=>new Set(a).size===a.length;
+// Allow a transient development snapshot of the original map; production remains Uncommon.
+function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.rarity==='SR'&&it.rarity==='C'}
 function active(c){return c!=null&&c.run?.status==='playing'}
 function valid(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
@@ -51,11 +53,11 @@ function valid(c,lookup){
   for(let i=0;i<sim.actors.length;i++){
    const n=sim.actors[i],o=original[i];
    if(!n||n.id!==o.id||n.role!==o.role||n.offer!==o.offer||!integer(n.depth,0,3)||!integer(n.room,0,s.world.layers[n.depth].length-1)||!integer(n.hp,0,100)||!['active','escaped','dead'].includes(n.status)||(n.status==='dead')!==(n.hp===0)||typeof n.interacted!=='boolean'||!Array.isArray(n.loot)||n.loot.length>20)return false;
-   if(!n.loot.every(x=>{const it=x&&lookup(x.id);return !!it&&integer(x.q,0,3)&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)&&x.tid===undefined}))return false;
+   if(!n.loot.every(x=>{const it=x&&lookup(x.id);return !!it&&integer(x.q,0,3)&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)&&x.tid===undefined}))return false;
   }
   if(sim.ally!==null&&!sim.actors.some(n=>n.id===sim.ally&&n.status==='active'&&n.interacted))return false;
  }
- function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&x.rarity===it.rarity&&x.band===Core.CFG.bands[Core.legacyBand[it.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
+ function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
  if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
