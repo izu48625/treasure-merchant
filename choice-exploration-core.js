@@ -320,25 +320,37 @@ function eventPreview(s,action){
 function eventOptions(s){return [...SPECIAL_EVENTS,...EVENTS].filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
 // NPCs use their own deterministic RNG stream. They act only when game time advances.
 const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
-function npcStart(seed,world){
- const g={seed:seedOf((seed>>>0)^0x74a7c159)},roles=NPC_ROLES.slice();
- const actors=Array.from({length:2+Math.floor(rng(g)*2)},(_,i)=>{
+const NPC_ADVANCED_ROLES=Object.freeze([...NPC_ROLES,'熟練型','協力型','ギャンブラー']);
+const NPC_POLICY=Object.freeze({
+ '慎重型':{limit:2,hp:65,leave:90,guard:.05,deep:.05,aggression:0},
+ '財宝型':{limit:5,hp:35,leave:55,guard:.08,deep:.50,aggression:0},
+ '戦闘型':{limit:4,hp:35,leave:50,guard:.68,deep:.42,aggression:.32},
+ '略奪型':{limit:4,hp:40,leave:55,guard:.12,deep:.35,aggression:.75},
+ '熟練型':{limit:4,hp:45,leave:65,guard:.24,deep:.72,aggression:0},
+ '協力型':{limit:3,hp:50,leave:75,guard:.12,deep:.25,aggression:0},
+ 'ギャンブラー':{limit:6,hp:20,leave:20,guard:.32,deep:.78,aggression:0}
+});
+function npcStart(seed,world,advanced=false){
+ const g={seed:seedOf((seed>>>0)^0x74a7c159)},roles=(advanced?NPC_ADVANCED_ROLES:NPC_ROLES).slice();
+ const actors=Array.from({length:(advanced?3:2)+Math.floor(rng(g)*2)},(_,i)=>{
   const role=roles.splice(Math.floor(rng(g)*roles.length),1)[0],d=role==='戦闘型'?1:0;
   return {id:i+1,role,depth:d,room:Math.floor(rng(g)*world.layers[d].length),hp:100,status:'active',loot:[],offer:role==='慎重型'?'exit':'key',interacted:false};
- });return {v:1,seed:g.seed,tick:0,ally:null,actors};
+ });return {v:advanced?2:1,seed:g.seed,tick:0,ally:null,actors};
 }
 function npcHere(s){return (s.npcs?.actors||[]).filter(n=>n.status==='active'&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)])}
+function npcBodies(s){return s.npcs?.v===2?(s.npcs.actors||[]).filter(n=>n.status==='dead'&&n.loot.length>0&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)]):[]}
 function npcPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='npc')return null;
- const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack'].includes(kind))return null;
+ const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack','recover'].includes(kind))return null;
+ if(kind==='recover'){if(s.npcs.v!==2)return null;return {action,allowed:npcBodies(s).includes(n)&&!s.enemy&&s.remaining>=10&&s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100,cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false}}
  const cost=kind==='attack'?20:10,eligible=npcHere(s).includes(n)&&!n.interacted&&!s.enemy&&s.remaining>=cost;
  const payment=s.loot.filter(x=>!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
  const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
- const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:0,警戒:-Math.floor(s.alert*.1)}:{};
+ const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:n.role==='協力型'?12:0,警戒:-Math.floor(s.alert*.1)}:{};
  const p=kind==='trade'?100:clamp((kind==='ally'?82:60)+Object.values(mods).reduce((a,b)=>a+b,0),5,98);
  return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,paymentName:payment?.name,emergency:false};
 }
-function npcOptions(s){return npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>npcPreview(s,'npc:'+n.id+':'+a))}))}
+function npcOptions(s){return [...npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>npcPreview(s,'npc:'+n.id+':'+a))})),...npcBodies(s).map(n=>({id:n.id,role:n.role,hp:0,count:n.loot.length,dead:true,choices:[npcPreview(s,'npc:'+n.id+':recover')]}))]}
 function npcReward(s,n,catalog){
  const temp={seed:s.npcs.seed,world:{depth:n.depth},loot:[],nextTid:1};
  const row=reward(temp,catalog);s.npcs.seed=temp.seed;
@@ -346,6 +358,7 @@ function npcReward(s,n,catalog){
 }
 function npcAdvance(s,catalog){
  const sim=s.npcs;if(!sim||s.status!=='playing')return;
+ if(sim.v===2){npcAdvanceAdvanced(s,catalog);return}
  const ticks=Math.min(15,Math.floor((300-s.remaining)/20));
  while(sim.tick<ticks){
   sim.tick++;
@@ -374,11 +387,73 @@ function npcAdvance(s,catalog){
   }
  }
 }
-function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,specialEvents=false){
+// Time-driven social simulation. Version 1 keeps its exact original behavior.
+function npcAdvanceAdvanced(s,catalog){
+ const sim=s.npcs,ticks=Math.min(15,Math.floor((300-s.remaining)/20));
+ const same=(a,b)=>a.depth===b.depth&&a.room===b.room;
+ const visible=n=>n.depth===depth(s)&&n.room===s.world.positions[depth(s)];
+ const release=n=>{if(sim.ally===n.id)sim.ally=null};
+ const retire=(n,status)=>{n.status=status;release(n);if(visible(n))log(s,'探索者'+n.id+(status==='dead'?'が倒れた':'が財宝を持って撤退した'))};
+ const noisy=(n,amount,message)=>{if(n.depth===depth(s)){s.alert=clamp(s.alert+amount,0,100);log(s,message+'。警戒＋'+amount)}};
+ const transfer=(from,to)=>{const count=Math.min(from.loot.length,Math.max(0,20-to.loot.length));to.loot.push(...from.loot.splice(0,count))};
+ const power=n=>(n.role==='戦闘型'?15:n.role==='略奪型'?8:n.role==='熟練型'?7:0)+n.hp*.12;
+ const ally=sim.actors.find(n=>n.id===sim.ally&&n.status==='active');
+ if(ally){ally.depth=depth(s);ally.room=s.world.positions[depth(s)]}
+ while(sim.tick<ticks){
+  sim.tick++;if(sim.tick===1)continue;
+  const time=300-sim.tick*20,acted=new Set();
+  for(const n of sim.actors){
+   if(n.status!=='active')continue;
+   const p=NPC_POLICY[n.role];
+   if(n.hp<=p.hp||n.loot.length>=p.limit||time<=p.leave)retire(n,'escaped');
+  }
+  for(const n of sim.actors){
+   if(n.status!=='active'||acted.has(n.id))continue;
+   const p=NPC_POLICY[n.role],loc=s.world.layers[n.depth][n.room],joined=sim.ally===n.id;
+   const targets=sim.actors.filter(x=>x.id!==n.id&&x.status==='active'&&!acted.has(x.id)&&same(n,x)&&(n.role==='戦闘型'||x.loot.length>0));
+   // Each actor can participate in at most one encounter per tick.
+   if(!joined&&targets.length&&p.aggression>0&&rng(sim)<p.aggression){
+    const target=targets.sort((a,b)=>b.loot.length-a.loot.length||a.hp-b.hp||a.id-b.id)[0];
+    acted.add(n.id);acted.add(target.id);
+    const hit=clamp(Math.round(12+rng(sim)*25+power(n)-power(target)),8,55);
+    const counter=clamp(Math.round(10+rng(sim)*21+power(target)-power(n)),6,45);
+    target.hp=Math.max(0,target.hp-hit);n.hp=Math.max(0,n.hp-counter);
+    noisy(n,7,'探索者同士の戦闘音が響いた');
+    if(visible(n))log(s,'探索者'+n.id+'と探索者'+target.id+'が争った');
+    if(!target.hp){retire(target,'dead');if(n.hp>0)transfer(target,n)}
+    if(!n.hp){retire(n,'dead');if(target.hp>0)transfer(n,target)}
+    continue;
+   }
+   acted.add(n.id);
+   const corpse=sim.actors.find(x=>x.status==='dead'&&x.loot.length&&same(n,x));
+   if(corpse&&!joined&&n.loot.length<20&&rng(sim)<.5){transfer(corpse,n);if(visible(n))log(s,'探索者'+n.id+'が倒れた探索者の財宝を回収した');continue}
+   const roll=rng(sim);
+   if(roll<p.guard&&loc.guardLoot>0){
+    loc.guardLoot=0;loc.npcCleared=true;
+    n.hp=Math.max(0,n.hp-(8+Math.floor(rng(sim)*28)));if(n.hp>0&&n.loot.length<20)npcReward(s,n,catalog);
+    noisy(n,5,'別の探索者の戦闘音が響いた');if(!n.hp)retire(n,'dead');
+   }else if(!joined&&roll<.72&&loc.stock>0&&n.loot.length<20){
+    if(npcReward(s,n,catalog)){loc.stock--;loc.npcTaken=(loc.npcTaken||0)+1;if(visible(n))log(s,'探索者'+n.id+'がこの部屋の財宝を回収した')}
+   }else if(!joined){
+    let d=n.depth;
+    if(d<3&&rng(sim)<p.deep)d++;
+    const layer=s.world.layers[d],choices=layer.map((r,j)=>({j,score:r.stock*3-r.danger*(n.role==='慎重型'?5:1)+rng(sim)*3+(n.role==='戦闘型'?r.guardLoot*4:0)})).filter(x=>d!==n.depth||x.j!==n.room);
+    if(n.role==='略奪型'){
+     const prey=sim.actors.filter(x=>x.id!==n.id&&x.status==='active'&&x.depth===d&&x.loot.length&&!same(n,x)).sort((a,b)=>b.loot.length-a.loot.length||a.id-b.id)[0];
+     if(prey)for(const x of choices)if(x.j===prey.room)x.score+=20;
+    }
+    const next=choices.sort((a,b)=>b.score-a.score||a.j-b.j)[0];
+    if(next){n.depth=d;n.room=next.j;if(visible(n))log(s,'近くに別の探索者が現れた')}
+   }
+  }
+  for(const n of sim.actors){if(n.status==='active'&&(n.hp<=NPC_POLICY[n.role].hp||n.loot.length>=NPC_POLICY[n.role].limit))retire(n,'escaped')}
+ }
+}
+function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false){
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -492,7 +567,9 @@ function step(source,action,catalog=[]){
   else{const loc=site(s);loc.searches++;s.alert+=outcome<=1?5:12;if(outcome<=2){const a=reward(s,catalog,0,undefined,s.roomSearch?roomProfile(s):null);if(a)loc.stock--;msg=a?'明かりで財宝を発見：'+a.name:'財宝なし'}else{msg='照らしたが財宝は見つからなかった';if(outcome===4)encounter(s)}}
  }else if(p.npc){
   const n=s.npcs.actors.find(x=>x.id===p.npc.id);n.interacted=true;
-  if(p.kind==='trade'||p.kind==='ally'){
+  if(p.kind==='recover'){
+   for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];msg='倒れた探索者の残した財宝を回収した';
+  }else if(p.kind==='trade'||p.kind==='ally'){
    if(outcome<=2){
     const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];delete paid.tid;n.loot.push(paid);
     if(p.kind==='trade'){if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者と財宝を交換し'+(n.offer==='key'?'金庫の鍵':'非常出口情報')+'を得た'}
@@ -575,7 +652,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
