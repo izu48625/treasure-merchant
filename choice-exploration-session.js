@@ -13,6 +13,7 @@ function valid(c,lookup){
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,40)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
  if((s.status==='lost')!==(s.hp===0)||s.status==='playing'&&s.emergencyAttempts>=3)return false;
  if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
+ if(s.environment!==undefined){const e=s.environment;if(!e||!s.world||e.v!==1||e.kind!==Core.environmentStart(s.initialSeed).kind)return false;}
  // Historical Phase1B runs finish under their original shallow rules; never reroll existing loot.
  if(s.world!==undefined){
   const w=s.world,expected=Core.generateWorld(s.initialSeed);
@@ -29,6 +30,8 @@ function valid(c,lookup){
   }
  }
  const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
+ if(g.fieldTool!==undefined){if(!Object.hasOwn(Core.FIELD_TOOLS,g.fieldTool)||!s.tactics||typeof s.tactics.toolUsed!=='boolean'||![0,12].includes(s.tactics.routeBonus)||s.tactics.routeBonus&&(!s.tactics.toolUsed||g.fieldTool!=='ITM-00012')||s.tactics.toolUsed&&s.turns===0)return false;}
+ else if(s.tactics&&(s.tactics.toolUsed!==undefined||s.tactics.routeBonus!==undefined))return false;
  // Older raids retain original gear and lack tactical actions.
  if(s.tactics!==undefined){
   if(!s.tactics||![0,10,15,20].includes(s.tactics.observed)||!s.enemy&&s.tactics.observed!==0||!integer(g.scan,0,30)||!integer(g.armorBonus,0,15)||!integer(g.noise,0,12))return false;
@@ -63,9 +66,9 @@ function valid(c,lookup){
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value);
  return same(s.recovered,want)&&same(s.forfeited,rest)&&(s.abandoned===undefined||Array.isArray(s.abandoned)&&s.abandoned.length<=80&&s.abandoned.every(row)&&unique(s.abandoned.map(x=>x.tid))&&s.abandoned.every(x=>!s.loot.some(y=>y.tid===x.tid)));
 }
-function begin(previous,id,seed,gear,riskUids){
+function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false){
  if(previous!=null&&!previous.settled)return null;
- return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run))};
+ return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment)};
 }
 function advance(c,rev,action,tid,catalog){
  if(!active(c)||c.settled||c.rev!==rev)return null;

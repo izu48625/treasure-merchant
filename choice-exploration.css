@@ -146,3 +146,10 @@
 .choice-menu-items{display:grid;gap:7px}.choice-minimal button.choice-menu-item{display:block;width:100%;margin:0;text-align:left;padding:10px 12px}
 @media(max-height:700px){.choice-minimal .choice-raid-inner{gap:5px;padding-inline:10px}.choice-minimal .choice-raid-top h1{font-size:17px}.choice-minimal .choice-timer strong{font-size:24px}.choice-minimal button.choice-action{min-height:52px!important;padding:5px 9px}.choice-minimal button.choice-action strong,.choice-minimal button.choice-action b{font-size:17px}.choice-minimal .choice-scene-info h2{font-size:22px}.choice-minimal .choice-scene-info{bottom:7px;left:8px;right:8px}}
 @media(max-height:480px) and (orientation:landscape){.choice-minimal .choice-raid-inner{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:1.15fr 1fr;gap:4px 12px}.choice-minimal .choice-raid-top{grid-column:1/-1}.choice-minimal .choice-metrics{grid-column:1;grid-row:2}.choice-minimal .choice-scene{grid-column:1;grid-row:3/5;min-height:0}.choice-minimal .choice-actions{grid-column:2;grid-row:3;align-content:center}.choice-minimal .choice-context{grid-column:2;grid-row:2}.choice-minimal .choice-bagbar{grid-column:2;grid-row:4}.choice-minimal .choice-scene-info h2{font-size:19px}}
+
+/* Raid conditions use a compact label and scene treatment. */
+.choice-environment{color:#e4c78c;background:#131b20cc;padding:3px 6px;border-radius:4px;font-size:11px;letter-spacing:0}
+.choice-minimal.env-blackout .choice-scene-art{filter:brightness(.58) saturate(.72)}
+.choice-minimal.env-patrol .choice-scene-art{filter:sepia(.25) saturate(1.3)}
+.choice-minimal.env-quiet .choice-scene-art{filter:brightness(1.18)}
+.choice-minimal .choice-scene-top{align-items:flex-start;gap:6px}.choice-minimal .choice-threat{margin-left:auto}
