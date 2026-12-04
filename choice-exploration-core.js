@@ -112,8 +112,11 @@ const FIELD_TOOLS=Object.freeze({
  'ITM-00011':Object.freeze({name:'探検家のランタン',action:'light-search',title:'明かりで隅々を調べる',text:'暗い場所も照らし、見落とされた財宝を探す。'}),
  'ITM-00012':Object.freeze({name:'方位磁石',action:'compass-route',title:'方位磁石で帰路を確認',text:'方向を確認し、次の通常撤退を有利にする。'})
 });
+function toolIds(g){return [...(Object.hasOwn(FIELD_TOOLS,g?.fieldTool)?[g.fieldTool]:[]),...(Array.isArray(g?.extraTools)?g.extraTools:[])]}
+function toolUsed(s,id){return s.gear.fieldTool===id?s.tactics?.toolUsed===true:s.tactics?.extraUsed?.includes(id)||false}
 function fieldTool(s){return Object.hasOwn(FIELD_TOOLS,s.gear?.fieldTool)?FIELD_TOOLS[s.gear.fieldTool]:null}
-function mapTier(s){return s.world&&s.tactics?.toolUsed===true?fieldTool(s)?.tier||0:0}
+function readMapId(s){return toolIds(s.gear).find(id=>FIELD_TOOLS[id]?.tier&&toolUsed(s,id))||null}
+function mapTier(s){return s.world?FIELD_TOOLS[readMapId(s)]?.tier||0:0}
 function mapReady(s){return mapTier(s)>0}
 function mapRoutes(s){
  if(!mapReady(s))return [];
@@ -130,9 +133,8 @@ function encounterRisk(s){
  return Math.max(0,base*factor);
 }
 function toolOptions(s){
- const t=fieldTool(s);if(!t||!s.tactics||s.status!=='playing'||s.enemy||s.remaining===0||s.tactics.toolUsed)return [];
- const p=preview(s,'tool:'+t.action);
- return p?.allowed?[{...p,title:t.title,text:t.text,name:t.name}]:[];
+ if(!s.tactics||s.status!=='playing'||s.enemy||s.remaining===0)return [];
+ return toolIds(s.gear).flatMap(id=>{const t=FIELD_TOOLS[id],p=preview(s,'tool:'+t.action);return p?.allowed?[{...p,title:t.title,text:t.text,name:t.name}]:[]});
 }
 function buildGear(stats,entries=[]){
  const g={fight:Math.round((Math.max(14,...(stats.weapons||[]).map(w=>w.attack))-14)*.5),defense:stats.defense||0,
@@ -140,8 +142,12 @@ function buildGear(stats,entries=[]){
  search:0,scan:0,carriedKg:0,armorBonus:0,noise:0};
  for(const e of entries){
   g.carriedKg+=e.kg||0;
-  if(e.slot==='tool'){
-   if(Object.hasOwn(FIELD_TOOLS,e.id))g.fieldTool=e.id;
+  if(e.slot==='tool'||e.slot==='extraTool'){
+   if(Object.hasOwn(FIELD_TOOLS,e.id)){
+    if(e.slot==='tool')g.fieldTool=e.id;
+    else if((g.extraTools||[]).length<2&&!toolIds(g).some(id=>FIELD_TOOLS[id].action===FIELD_TOOLS[e.id].action))(g.extraTools||(g.extraTools=[])).push(e.id);
+   }
+   if(e.slot==='extraTool'&&!g.extraTools?.includes(e.id))continue;
    const bonus=TOOL_EFFECTS[e.id]||{};
    for(const k of Object.keys(bonus))g[k]+=bonus[k];
   }
@@ -186,6 +192,7 @@ const EVENTS=Object.freeze([
  ]},
  {id:'passage',title:'壁の向こうから風が吹く',text:'建物の奥に抜け道があるかもしれない。',min:2,max:3,searched:true,choices:[
   {id:'trace',label:'風の流れをたどる',cost:15,base:75,stat:'search',hint:'隠し通路の発見',win:{flags:['secret'],msg:'隠し通路を確保した'},partial:{flags:['exit'],msg:'非常出口の標識を見つけた'},fail:{alert:8,hp:-5,msg:'行き止まりの瓦礫で負傷した'}},
+  {id:'compass',label:'方位磁石で通路の向きを確認',tool:'ITM-00012',cost:12,base:88,stat:'scan',hint:'隠し通路／失敗でも非常口の情報',win:{flags:['secret'],msg:'方角を確認し隠し通路を特定した'},partial:{flags:['exit'],msg:'非常口の方角を特定した'},fail:{flags:['exit'],alert:4,msg:'隠し通路は不明だが非常口の方角を記録した'}},
   {id:'mark',label:'非常口の標識を記録',cost:10,base:100,hint:'非常出口の位置を確保',win:{flags:['exit'],msg:'非常出口を記録した'}}
  ]},
  {id:'panel',title:'警報制御盤',text:'警戒が高まった。制御盤を操作すれば帰路が変わるかもしれない。',min:1,max:3,alert:45,choices:[
@@ -194,6 +201,7 @@ const EVENTS=Object.freeze([
  ]},
  {id:'cache',title:'罠付きの小箱',text:'貴重品らしいが、扉に仕掛けがある。',min:1,max:3,searched:true,choices:[
   {id:'disarm',label:'罠を解除する',cost:15,base:72,stat:'search',bonusFlag:'trapKnown',hint:'特殊財宝／失敗時負傷',win:{reward:1,table:'cache',msg:'仕掛けを解除し財宝を入手'},partial:{reward:1,table:'cache',hp:-8,msg:'財宝を得たが軽傷'},fail:{hp:-16,alert:10,msg:'罠が作動した'}},
+  {id:'lamp',label:'ランタンで仕掛けを照らす',tool:'ITM-00011',cost:20,base:88,stat:'search',bonusFlag:'trapKnown',hint:'照明で罠の確認／特殊財宝',win:{reward:1,table:'cache',msg:'仕掛けを照らして安全に財宝を回収'},partial:{reward:1,table:'cache',alert:8,msg:'財宝を得たが物音が響いた'},fail:{alert:10,hp:-6,msg:'罠を見誤り軽傷'}},
   {id:'study',label:'仕掛けを観察する',cost:10,base:100,hint:'他の罠への知識を取得',win:{flags:['trapKnown'],msg:'罠の構造を覚えた'}}
  ]},
  {id:'heirloom',title:'目録に記された秘蔵品の間',text:'前回までに持ち帰った目録を頼りに、隠された収蔵室を特定した。',min:3,max:3,inherited:['dossier'],any:['dossier'],choices:[
@@ -221,12 +229,12 @@ function eventEligible(s,e){
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
  const e=EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
- const allowed=eventEligible(s,e)&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
+ const allowed=eventEligible(s,e)&&(!c.tool||toolIds(s.gear).includes(c.tool))&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
  const modifiers=c.base===100?{}:{装備:s.gear[c.stat]||0,警戒:-Math.floor(s.alert*.12),疲労:-Math.floor(s.fatigue*.1),知識:c.bonusFlag&&s.events.flags.includes(c.bonusFlag)?15:0};
  const p=c.base===100?100:clamp(c.base+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
  return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
 }
-function eventOptions(s){return EVENTS.filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
+function eventOptions(s){return EVENTS.filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
 // NPCs use their own deterministic RNG stream. They act only when game time advances.
 const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
 function npcStart(seed,world){
@@ -284,10 +292,11 @@ function npcAdvance(s,catalog){
  }
 }
 function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false){
- const world=generateWorld(seedOf(seed));
+ const world=generateWorld(seedOf(seed)),extraTools=[];
+ for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
-  gear:{...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
+  world,...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
  const great=Math.floor(p*.13),success=Math.floor(p*.64),partial=p-great-success,fail=Math.floor((100-p)*.78);
@@ -310,11 +319,11 @@ function preview(s,action){
   return {action,allowed,cost,p:100,odds:[0,100,0,0,0],modifiers:{},emergency:false,mapTarget:{depth:targetDepth,room:targetRoom}};
  }
  if(action.startsWith('tool:')){
-  const t=fieldTool(s);if(!t||action!=='tool:'+t.action||!s.tactics)return null;
+  const id=toolIds(s.gear).find(x=>action==='tool:'+FIELD_TOOLS[x].action),t=FIELD_TOOLS[id];if(!t||!s.tactics)return null;
   const cost=t.action==='light-search'?20:10;
-  const allowed=!s.enemy&&s.remaining>=cost&&!s.tactics.toolUsed&&(t.action==='light-search'?!!site(s)&&site(s).stock>0:t.action==='map-route'?!!s.events&&!!s.world:!!s.world);
+  const allowed=!s.enemy&&s.remaining>=cost&&!toolUsed(s,id)&&(t.action==='light-search'?!!site(s)&&site(s).stock>0:t.action==='map-route'?!!s.events&&!!s.world:!!s.world);
   const p=t.action==='light-search'?clamp(90+s.gear.search-Math.floor(s.fatigue*.1)-Math.floor(s.alert*.1),5,98):100;
-  return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:{},emergency:false,tool:t};
+  return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:{},emergency:false,tool:t,toolId:id};
  }
  if(action.startsWith('event:'))return eventPreview(s,action);
  if(action.startsWith('npc:'))return npcPreview(s,action);
@@ -394,7 +403,7 @@ function step(source,action,catalog=[]){
  s.turns++;const oldTime=s.remaining;s.remaining=Math.max(0,s.remaining-p.cost);
  const label=CFG.names[outcome];let msg='';
  if(p.tool){
-  s.tactics.toolUsed=true;s.fatigue+=3;
+  if(s.gear.fieldTool===p.toolId)s.tactics.toolUsed=true;else s.tactics.extraUsed.push(p.toolId);s.fatigue+=3;
   if(p.tool.action==='map-route'){if(!s.events.flags.includes('exit'))s.events.flags.push('exit');msg=p.tool.tier?'地図を解読。'+p.tool.text:'施設案内図から非常出口の位置を特定した'}
   else if(p.tool.action==='compass-route'){s.tactics.routeBonus=12;msg='帰路を確認した。次の通常撤退＋12ポイント'}
   else{const loc=site(s);loc.searches++;s.alert+=outcome<=1?5:12;if(outcome<=2){const a=reward(s,catalog,0,undefined,s.roomSearch?roomProfile(s):null);if(a)loc.stock--;msg=a?'明かりで財宝を発見：'+a.name:'財宝なし'}else{msg='照らしたが財宝は見つからなかった';if(outcome===4)encounter(s)}}
@@ -482,7 +491,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

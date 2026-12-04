@@ -9,7 +9,7 @@ function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.
 function active(c){return c!=null&&c.run?.status==='playing'}
 function valid(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
- if(!Array.isArray(c.riskUids)||c.riskUids.length>7||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
+ if(!Array.isArray(c.riskUids)||c.riskUids.length>9||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
  const s=c.run;
  if(!s||s.v!==1||!['playing','escaped','lost'].includes(s.status)||c.settled!==(s.status!=='playing'))return false;
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,63)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
@@ -33,8 +33,14 @@ function valid(c,lookup){
   }
  }
  const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
- if(g.fieldTool!==undefined){if(!Object.hasOwn(Core.FIELD_TOOLS,g.fieldTool)||!s.tactics||typeof s.tactics.toolUsed!=='boolean'||![0,12].includes(s.tactics.routeBonus)||s.tactics.routeBonus&&(!s.tactics.toolUsed||g.fieldTool!=='ITM-00012')||s.tactics.toolUsed&&s.turns===0)return false;}
- else if(s.tactics&&(s.tactics.toolUsed!==undefined||s.tactics.routeBonus!==undefined))return false;
+ if(g.fieldTool!==undefined&&(!Object.hasOwn(Core.FIELD_TOOLS,g.fieldTool)||!s.tactics||typeof s.tactics.toolUsed!=='boolean'||s.tactics.toolUsed&&s.turns===0))return false;
+ if(g.fieldTool===undefined&&s.tactics?.toolUsed!==undefined)return false;
+ if(g.extraTools!==undefined){
+  if(!Array.isArray(g.extraTools)||g.extraTools.length<1||g.extraTools.length>2||!unique(g.extraTools)||!g.extraTools.every(id=>Object.hasOwn(Core.FIELD_TOOLS,id))||!s.tactics||!Array.isArray(s.tactics.extraUsed)||!unique(s.tactics.extraUsed)||!s.tactics.extraUsed.every(id=>g.extraTools.includes(id))||s.tactics.extraUsed.length+(s.tactics.toolUsed?1:0)>s.turns)return false;
+  const ids=Core.toolIds(g);if(!unique(ids.map(id=>Core.FIELD_TOOLS[id].action)))return false;
+ }else if(s.tactics?.extraUsed!==undefined)return false;
+ if(g.fieldTool!==undefined||g.extraTools!==undefined){if(![0,12].includes(s.tactics.routeBonus)||s.tactics.routeBonus&&!Core.toolUsed(s,'ITM-00012'))return false;}
+ else if(s.tactics?.routeBonus!==undefined)return false;
  // Older raids retain original gear and lack tactical actions.
  if(s.tactics!==undefined){
   if(!s.tactics||![0,10,15,20].includes(s.tactics.observed)||!s.enemy&&s.tactics.observed!==0||!integer(g.scan,0,30)||!integer(g.armorBonus,0,15)||!integer(g.noise,0,12))return false;
