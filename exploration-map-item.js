@@ -11,8 +11,8 @@ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" view
 '<circle cx="181" cy="168" r="9" fill="#af6048" stroke="#643d35" stroke-width="3"/>'+
 '<text x="128" y="246" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#e2d7b3">施設案内図</text></svg>';
 const item=Object.freeze({
- id:MAP_ID,name:'施設案内図',rarity:'C',category:'道具・旅行',group:'現代・生活',
- equipmentSlot:'tool',base:850,image:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)
+ id:MAP_ID,name:'施設案内図',rarity:'SR',category:'道具・旅行',group:'現代・生活',
+ equipmentSlot:'tool',base:8500,image:'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg)
 });
 root.TreasureMapItem=Object.freeze({id:MAP_ID,item});
 if(typeof module!=='undefined'&&module.exports)module.exports=root.TreasureMapItem;

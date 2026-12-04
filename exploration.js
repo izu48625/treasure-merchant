@@ -451,7 +451,7 @@ function gearSelect(kind){
  }).join('')+
  '</select>'+(()=>{
   const p=pilotDefinition(chosen);
-  if(chosen?.it.id===MAP_ITEM_ID)return '<small class="exp-equip-stats">詳細地図を表示（出撃装備・ロスト対象）</small>';
+  if(chosen?.it.id===MAP_ITEM_ID)return '<small class="exp-equip-stats">詳細地図・財宝と警備情報・近道（出撃装備・ロスト対象）</small>';
   if(!p)return '';
   const role=window.TreasureEquipmentPilot?.roleFor(chosen.it.id)||'';
   let info;
