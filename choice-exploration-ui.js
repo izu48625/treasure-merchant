@@ -25,7 +25,7 @@ function create(items,session=null){
    if(type==='discard'&&(!root.confirm||!root.confirm('この財宝を放棄しますか？')))return;
    if(session)session.advance(Number(data.rev),type,tid);else trialRun=Core[type](run,tid)||run;return;
   }
-  if(labels[type]||['move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(type)||type.startsWith('event:')||type.startsWith('npc:')){if(session)session.advance(Number(data.rev),type);else trialRun=Core.step(run,type,catalog)||run;panel='';}
+  if(labels[type]||['move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(type)||type.startsWith('event:')||type.startsWith('npc:')||type.startsWith('tool:')){if(session)session.advance(Number(data.rev),type);else trialRun=Core.step(run,type,catalog)||run;panel='';}
  }
  function metric(label,num,max,kind=''){return '<div class="choice-meter '+kind+'"><span>'+label+'</span><strong>'+num+'</strong><meter min="0" max="'+max+'" value="'+num+'"></meter></div>'}
  function view(){
@@ -48,10 +48,11 @@ function create(items,session=null){
   const intel=s.events?'<p class="choice-intel">取得情報：'+intelText(s.events.flags)+'</p>'+(s.events.inherited?.length?'<p class="choice-intel">持込情報・鍵：'+intelText(s.events.inherited.filter(f=>s.events.flags.includes(f)))+'</p>':'')+(s.events.flags.includes('dossier')?'<p class="choice-note">'+(s.events.inherited?.includes('dossier')?'最深層の秘蔵品の間を探索できます。':'目録は生還後、次回の探索から使用可能。')+'</p>':''):'';
   const routePanel=s.events?'<div class="choice-routes">'+[['escape-exit','非常出口','警戒75以上で封鎖（解除済みを除く）'],['escape-secret','隠し通路','短時間で帰還']].map(([a,n,h],i)=>{if(!s.events.flags.includes(i===0?'exit':'secret'))return '';const p=Core.preview(s,a);return button(a,n+' '+p.p+'%・'+p.cost+'秒<small>'+h+'</small>',!p.allowed)}).join('')+'</div>':'';
   const rivals=s.npcs?'<div class="choice-npcs">'+Core.npcOptions(s).map(n=>'<section class="choice-event"><h3>探索者 '+n.id+' ／ '+esc(n.role)+'</h3><p>体力 '+n.hp+'% ・ 所持財宝 '+n.count+'点 ・ '+(n.offer==='exit'?'非常出口情報':'金庫の鍵')+'を所持</p>'+n.choices.map(c=>{const title=c.kind==='trade'?'財宝と情報を交換':c.kind==='ally'?'協力を依頼':'敵対する';const desc=c.kind==='attack'?'勝利で財宝・情報を回収／負傷・警戒上昇':(c.kind==='trade'?'情報入手':'次の戦闘＋12pt（NPC撤退で消失）')+'／代価：'+(c.paymentName||'交換財宝なし');return button(c.action,title+' '+c.p+'%・'+c.cost+'秒<small>'+esc(desc)+'</small>',!c.allowed)}).join('')+'</section>').join('')+(s.npcs.ally?'<p>探索者'+s.npcs.ally+'の協力：次の戦闘＋12pt</p>':'')+'</div>':'';
+  const tools=Core.toolOptions(s),toolPanel=tools.map(t=>'<section class="choice-event"><h3>'+esc(t.name)+'</h3><p>'+esc(t.text)+'</p>'+button(t.action,esc(t.title)+' '+t.p+'%・'+t.cost+'秒')+'</section>').join('');
   const events=Core.eventOptions(s),npcEvents=s.npcs?Core.npcOptions(s):[];
   const availableEvents=events.filter(e=>e.choices.some(c=>c.allowed)),availableNpcs=npcEvents.filter(n=>n.choices.some(c=>c.allowed));
   const specialRoutes=['escape-exit','escape-secret','rest'].filter(a=>Core.preview(s,a)?.allowed);
-  const eventCount=availableEvents.length+availableNpcs.length+specialRoutes.length;
+  const eventCount=availableEvents.length+availableNpcs.length+specialRoutes.length+tools.length;
   const env=Core.environment(s),envActive=env!==Core.ENVIRONMENTS.normal;
   const envClass=envActive?' env-'+s.environment.kind:'';
   const danger=emergency||s.enemy||s.alert>=75?'danger':s.alert>=45?'warning':'calm';
@@ -69,9 +70,9 @@ function create(items,session=null){
   const chanceDetails='<div class="choice-odds">'+Object.keys(labels).concat(['observe','rest']).map(a=>{const p=Core.preview(s,a);return '<section><h3>'+({observe:'観察',rest:'休息'}[a]||labels[a])+' '+p.p+'%</h3><p>'+Core.CFG.names.map((n,i)=>n+' '+p.odds[i]+'%').join(' ／ ')+'</p><p>'+Object.entries(p.modifiers).filter(([,v])=>v).map(([k,v])=>k+(v>0?'+':'')+v).join('・')+'</p></section>'}).join('')+'</div>';
   const pause=session?'<button type="button" class="choice-menu-item" data-tab="home">探索を中断して商会へ</button>':button('close','探索を中断',false,'class="choice-menu-item"');
   const menu='<div class="choice-menu-items">'+button('journal','探索記録・取得情報',false,'class="choice-menu-item"')+button('details','装備・確率詳細',false,'class="choice-menu-item"')+button('map','探索地図',false,'class="choice-menu-item"')+button('events','特殊行動・撤退経路',false,'class="choice-menu-item"')+pause+'</div><p class="choice-note">判断中は時間が進みません。</p>';
-  const panels={bag:['バッグ・安全ポーチ',bagPanel],map:['移動・探索地図',worldPanel],journal:['探索記録',logs+intel],details:['装備・確率詳細',(envActive?'<p class="choice-note">環境：'+esc(env.name)+' ／ '+esc(env.text)+'</p>':'')+profile+chanceDetails],events:['周囲の状況',rivals+eventPanel+routePanel+tactical+(!eventCount?'<p>今は特別な行動はありません。</p>':'')],menu:['探索メニュー',menu]};
+  const panels={bag:['バッグ・安全ポーチ',bagPanel],map:['移動・探索地図',worldPanel],journal:['探索記録',logs+intel],details:['装備・確率詳細',(envActive?'<p class="choice-note">環境：'+esc(env.name)+' ／ '+esc(env.text)+'</p>':'')+profile+chanceDetails],events:['周囲の状況',toolPanel+rivals+eventPanel+routePanel+tactical+(!eventCount?'<p>今は特別な行動はありません。</p>':'')],menu:['探索メニュー',menu]};
   const sheet=panel&&panels[panel]?'<div class="choice-sheet-shade">'+button('panel-close','閉じる',false,'class="choice-sheet-backdrop" aria-label="詳細を閉じる"')+'<section class="choice-sheet" role="dialog" aria-modal="true" aria-label="'+panels[panel][0]+'"><header><h2>'+panels[panel][0]+'</h2>'+button('panel-close','×',false,'aria-label="閉じる"')+'</header><div class="choice-sheet-content">'+panels[panel][1]+'</div></section></div>':'';
-  const eventTitle=availableEvents[0]?.title||(availableNpcs.length?'他の探索者がいる':specialRoutes.includes('escape-secret')?'隠し通路が使える':specialRoutes.includes('escape-exit')?'非常出口が使える':'休息できる');
+  const eventTitle=availableEvents[0]?.title||tools[0]?.title||(availableNpcs.length?'他の探索者がいる':specialRoutes.includes('escape-secret')?'隠し通路が使える':specialRoutes.includes('escape-exit')?'非常出口が使える':'休息できる');
   const eventButton=eventCount&&!emergency?button('events','<span>'+esc(eventTitle)+(eventCount>1?' <small>＋'+(eventCount-1)+'</small>':'')+'</span><b>›</b>',false,'class="choice-context"'):'';
   const hud='<div class="choice-metrics">'+metric('体力',s.hp,100,'hp')+metric('警戒',s.alert,100,'alert')+metric('疲労',s.fatigue,100,'fatigue')+'</div>';
   const bagButton=button('bag','<span>バッグ '+s.loot.length+'点 <small>'+Core.weight(s).toFixed(1)+' / '+s.gear.capacity+'kg</small></span><strong>'+Core.value(s).toLocaleString()+' <b>›</b></strong>',false,'class="choice-bagbar"');

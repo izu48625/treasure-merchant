@@ -30,6 +30,8 @@ function valid(c,lookup){
   }
  }
  const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
+ if(g.fieldTool!==undefined){if(!Object.hasOwn(Core.FIELD_TOOLS,g.fieldTool)||!s.tactics||typeof s.tactics.toolUsed!=='boolean'||![0,12].includes(s.tactics.routeBonus)||s.tactics.routeBonus&&(!s.tactics.toolUsed||g.fieldTool!=='ITM-00012')||s.tactics.toolUsed&&s.turns===0)return false;}
+ else if(s.tactics&&(s.tactics.toolUsed!==undefined||s.tactics.routeBonus!==undefined))return false;
  // Older raids retain original gear and lack tactical actions.
  if(s.tactics!==undefined){
   if(!s.tactics||![0,10,15,20].includes(s.tactics.observed)||!s.enemy&&s.tactics.observed!==0||!integer(g.scan,0,30)||!integer(g.armorBonus,0,15)||!integer(g.noise,0,12))return false;

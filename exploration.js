@@ -4289,7 +4289,7 @@ function choiceAdvance(rev,action,tid){
  state.choiceRun=next.checkpoint;saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+' ／ 装備 '+equippedUids().length+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(g.fieldTool?' ／ 専用行動：'+window.TreasureChoiceCore.FIELD_TOOLS[g.fieldTool].title:'')+' ／ 装備 '+equippedUids().length+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){
