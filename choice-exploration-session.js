@@ -4,8 +4,8 @@
 const Core=root.TreasureChoiceCore||(typeof require==='function'?require('./choice-exploration-core.js'):null);
 const integer=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const unique=a=>new Set(a).size===a.length;
-// Existing checkpoints may hold the old Uncommon version of the same map.
-function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.rarity==='C'&&it.rarity==='SR'}
+// Allow a transient development snapshot of the original map; production remains Uncommon.
+function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.rarity==='SR'&&it.rarity==='C'}
 function active(c){return c!=null&&c.run?.status==='playing'}
 function valid(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
