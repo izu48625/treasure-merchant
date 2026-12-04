@@ -109,3 +109,40 @@
 @media(max-height:480px) and (orientation:landscape){.choice-raid-inner{width:min(100%,860px);display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:4px 10px}.choice-raid-top{grid-column:1/-1}.choice-raid .choice-metrics{grid-column:1}.choice-raid .choice-totals{grid-column:2;grid-row:2}.choice-raid .choice-depth-track{grid-column:1;grid-row:3}.choice-raid .choice-feedback{grid-column:2;grid-row:3}.choice-raid .choice-scene{grid-column:1;grid-row:4;min-height:0}.choice-raid .choice-actions{grid-column:2;grid-row:4;align-content:center}.choice-raid .choice-moves{grid-column:1;grid-row:5}.choice-tools{grid-column:2;grid-row:5}.choice-raid .choice-action{min-height:48px!important}.choice-scene-info h2{font-size:20px}}
 @media(max-width:350px){.choice-raid-inner{padding-inline:7px}.choice-raid-top{gap:6px}.choice-raid .choice-tool small{font-size:8px}.choice-raid .choice-meter{font-size:9px}}
 @media(prefers-reduced-motion:no-preference){.choice-raid.danger .choice-scene{animation:choice-threat-pulse 2.4s ease-in-out infinite}@keyframes choice-threat-pulse{50%{box-shadow:inset 0 0 40px #ab302e88}}}
+
+/* V2.3b: minimalist context-first layout. Avoid redundant HUD, icon rows and disabled actions. */
+.choice-minimal .choice-raid-inner{gap:9px;padding-inline:14px}
+.choice-minimal .choice-raid-top{border:0;padding:2px 0}
+.choice-minimal .choice-raid-top h1{font-size:20px;letter-spacing:0;margin:3px 0}
+.choice-minimal .choice-raid-top h1 span{font-size:11px;color:#85918e;font-weight:400}
+.choice-minimal .choice-timer strong{font-size:30px}
+.choice-minimal button.choice-pause{min-width:44px;background:transparent;border:0;font-size:26px}
+.choice-minimal .choice-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0 0 2px}
+.choice-minimal .choice-meter{font-size:11px}
+.choice-minimal .choice-meter strong{font-size:13px}
+.choice-minimal .choice-meter meter{height:6px}
+.choice-minimal .choice-scene{border:0;border-radius:10px;min-height:110px}
+.choice-minimal.danger .choice-scene{outline:1px solid #bd5649}
+.choice-minimal .choice-scene-info{bottom:12px;left:13px;right:13px}
+.choice-minimal .choice-scene-info h2{font-size:27px}
+.choice-minimal .choice-scene-info>p{font-size:12px;margin:4px 0 10px}
+.choice-minimal .choice-feedback{min-height:0;background:#0e1519c9;border-left-width:2px;padding:7px 9px}
+.choice-minimal .choice-feedback strong{font-size:12px}
+.choice-minimal .choice-feedback p{font-size:12px;white-space:normal;text-overflow:clip;margin:3px 0 0}
+.choice-minimal button.choice-context{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;margin:0;min-height:46px;padding:8px 12px;border:1px solid #9a7f4e;background:#2c281e;color:#ecd099;flex-shrink:0;font-size:13px}
+.choice-context small{font-size:10px;color:#cead75}.choice-context b{font-size:20px}
+.choice-minimal .choice-actions{gap:6px}
+.choice-minimal .choice-actions.single{grid-template-columns:1fr}
+.choice-minimal button.choice-action{background:#1b292e;border:1px solid #43545a;min-height:62px!important;padding:8px 12px}
+.choice-minimal button.choice-search{background:#253a32;border-color:#587662}
+.choice-minimal button.choice-retreat{background:#242d34;border-color:#536472}
+.choice-minimal button.choice-fight{background:#412a28;border-color:#985e51}
+.choice-minimal button.choice-action strong{font-size:19px}
+.choice-minimal button.choice-action b{font-size:21px;color:#efdbad}
+.choice-minimal button.choice-action small{font-size:11px;color:#aab8b6}
+.choice-minimal button.choice-bagbar{display:flex;align-items:center;justify-content:space-between;gap:4px;width:100%;min-height:44px;margin:0;padding:6px 1px;border:0;border-top:1px solid #37464a;border-radius:0;background:transparent;font-size:13px;flex-shrink:0;text-align:left}
+.choice-bagbar small{font-size:10px;color:#a9b5b5;margin-left:4px}
+.choice-bagbar strong{font-size:16px;color:#e5c27e;white-space:nowrap}.choice-bagbar b{margin-left:4px}
+.choice-menu-items{display:grid;gap:7px}.choice-minimal button.choice-menu-item{display:block;width:100%;margin:0;text-align:left;padding:10px 12px}
+@media(max-height:700px){.choice-minimal .choice-raid-inner{gap:5px;padding-inline:10px}.choice-minimal .choice-raid-top h1{font-size:17px}.choice-minimal .choice-timer strong{font-size:24px}.choice-minimal button.choice-action{min-height:52px!important;padding:5px 9px}.choice-minimal button.choice-action strong,.choice-minimal button.choice-action b{font-size:17px}.choice-minimal .choice-scene-info h2{font-size:22px}.choice-minimal .choice-scene-info{bottom:7px;left:8px;right:8px}}
+@media(max-height:480px) and (orientation:landscape){.choice-minimal .choice-raid-inner{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-columns:1.15fr 1fr;gap:4px 12px}.choice-minimal .choice-raid-top{grid-column:1/-1}.choice-minimal .choice-metrics{grid-column:1;grid-row:2}.choice-minimal .choice-scene{grid-column:1;grid-row:3/5;min-height:0}.choice-minimal .choice-actions{grid-column:2;grid-row:3;align-content:center}.choice-minimal .choice-context{grid-column:2;grid-row:2}.choice-minimal .choice-bagbar{grid-column:2;grid-row:4}.choice-minimal .choice-scene-info h2{font-size:19px}}
