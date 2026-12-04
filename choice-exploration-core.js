@@ -76,6 +76,7 @@ function roomClue(s){
  if(!s.roomSearch||!site(s))return '';
  const r=site(s),d=depth(s);
  if(s.events?.jackpot?.depth===d&&s.events.jackpot.room===s.world.positions[d]&&!s.events.done.includes('jackpot'))return '家具の裏に不自然な隙間が見える。';
+ const special=specialAt(s);if(special)return special.clue;
  if(r.stock===0)return '目立つ収納はすでに空になっている。';
  if(r.npcTaken)return '新しい足跡と開けられた収納がある。';
  if(r.danger===2)return '警備の気配がする。'+(roomProfile(s)?.[1]||'');
@@ -214,7 +215,89 @@ const EVENTS=Object.freeze([
   {id:'leave',label:'箱を残す',cost:5,base:100,hint:'危険を避け、時間を節約',win:{msg:'箱を残して移動した'}}
  ]}
 ]);
-const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1],heirloom:[0,0,0,0,850,150],jackpot:[0,0,0,600,350,50]});
+// Optional, seeded local encounters. These are separate from regular room stock.
+const SPECIAL_EVENTS=Object.freeze([
+ {id:'coat',title:'置き去りの外套',text:'ポケットに何か硬いものが入っている。',clue:'古い外套のポケットが膨らんでいる。',min:0,max:0,rooms:['玄関ホール','客室','庭園側廊下'],choices:[
+  {id:'pocket',label:'ポケットを調べる',cost:10,base:85,stat:'search',hint:'小さな財宝1点／物音の危険',win:{reward:1,msg:'外套から財宝を回収'},partial:{reward:1,alert:7,msg:'財宝を得たが物音を立てた'},fail:{alert:4,msg:'ポケットは空だった'}},
+  {id:'tag',label:'持ち主の名札を調べる',cost:8,base:100,hint:'金庫情報の手がかり',win:{flags:['clue'],msg:'持ち主の記録から金庫の情報を得た'}}
+ ]},
+ {id:'cabinetfall',title:'傾いた飾り棚',text:'棚には品物が残っているが、今にも崩れそうだ。',clue:'飾り棚が不自然に傾いている。',min:0,max:0,rooms:['応接室','食堂','玄関ホール'],choices:[
+  {id:'support',label:'棚を支えながら回収',cost:20,base:82,stat:'search',hint:'財宝1点／慎重な回収',win:{reward:1,table:'smallFind',msg:'棚の品を回収した'},partial:{reward:1,alert:8,msg:'品を回収したが棚が揺れた'},fail:{hp:-7,alert:8,msg:'棚が崩れて軽傷'}},
+  {id:'grab',label:'手近な品だけ取る',cost:8,base:65,stat:'stealth',hint:'短時間／財宝1点',win:{reward:1,msg:'品を素早く回収した'},partial:{reward:1,alert:12,msg:'棚がきしんだ'},fail:{alert:15,enemy:true,msg:'棚が崩れ警備兵が来た'}}
+ ]},
+ {id:'tracks',title:'新しい靴跡',text:'誰かがここを通った直後らしい。',clue:'埃の上に新しい靴跡が残っている。',min:0,max:0,rooms:['玄関ホール','庭園側廊下','客室'],choices:[
+  {id:'follow',label:'靴跡をたどる',cost:15,base:76,stat:'scan',hint:'非常口情報／接敵の危険',win:{flags:['exit'],msg:'非常口につながる足跡を確認した'},partial:{flags:['exit'],alert:10,msg:'出口を見つけたが音を立てた'},fail:{enemy:true,alert:10,msg:'警備兵と鉢合わせした'}},
+  {id:'wait',label:'物陰で様子を見る',cost:15,base:100,hint:'警戒−18／時間消費',win:{alert:-18,msg:'物陰で気配が遠のくのを待った'}}
+ ]},
+ {id:'envelope',title:'封印された書類',text:'机の奥から封蝋の付いた書類が見つかった。',clue:'机の奥に封蝋の付いた書類がある。',min:1,max:1,rooms:['書斎','使用人室','古時計の間'],choices:[
+  {id:'decode',label:'内容を読み解く',cost:18,base:84,stat:'search',hint:'金庫情報と罠の知識',win:{flags:['clue','trapKnown'],msg:'金庫と仕掛けの記録を解読'},partial:{flags:['clue'],msg:'金庫の情報だけ解読した'},fail:{alert:6,msg:'記録を読み解けなかった'}},
+  {id:'sell',label:'同封された品を回収',cost:10,base:100,hint:'通常財宝1点／情報は諦める',win:{reward:1,msg:'同封の品を回収した'}}
+ ]},
+ {id:'showcase',title:'割れた展示ケース',text:'ガラス片の向こうに展示品が残っている。',clue:'割れたガラスの下で何かが光る。',min:1,max:1,rooms:['美術品展示室','寝室','古時計の間'],choices:[
+  {id:'careful',label:'破片を避けて取り出す',cost:20,base:86,stat:'stealth',hint:'Rare以上1点／軽傷の危険',win:{reward:1,table:'displayFind',msg:'展示品を安全に回収'},partial:{reward:1,table:'displayFind',hp:-5,msg:'展示品を得たが切り傷'},fail:{hp:-10,msg:'ガラス片で負傷'}},
+  {id:'fast',label:'素早く品を引き抜く',cost:8,base:58,stat:'search',hint:'短時間／負傷・警戒上昇',win:{reward:1,table:'displayFind',alert:12,msg:'展示品を引き抜いた'},partial:{reward:1,table:'displayFind',hp:-10,alert:15,msg:'品を得たが負傷'},fail:{hp:-12,alert:18,msg:'ガラスが崩れた'}}
+ ]},
+ {id:'supplies',title:'置き去りの補給品',text:'使えそうな包帯と保存食がある。',clue:'棚に未開封の補給品が見える。',min:1,max:1,rooms:['使用人室','寝室','書斎'],choices:[
+  {id:'treat',label:'手当てして休む',cost:20,base:100,hint:'体力＋15／疲労−20',win:{heal:15,fatigue:-20,msg:'補給品で手当てをした'}},
+  {id:'pack',label:'使わず回収する',cost:8,base:100,hint:'通常財宝1点',win:{reward:1,msg:'補給品を持ち帰ることにした'}}
+ ]},
+ {id:'water',title:'浸水した収納',text:'水の底に金属製の箱が見える。',clue:'水面の下に箱の輪郭が見える。',min:2,max:2,rooms:['ワイン貯蔵庫','封鎖された収蔵庫','骨董品室'],choices:[
+  {id:'reach',label:'水に入って箱を回収',cost:25,base:73,stat:'fight',hint:'高級財宝の機会／疲労・負傷',win:{reward:1,table:'deepFind',fatigue:12,msg:'水底の箱を回収した'},partial:{reward:1,table:'deepFind',hp:-9,fatigue:15,msg:'箱は得たが負傷した'},fail:{hp:-12,fatigue:15,msg:'水底の障害物で負傷'}},
+  {id:'lamp',label:'ランタンで安全な足場を確認',tool:'ITM-00011',cost:22,base:86,stat:'search',hint:'照明で安全性向上',win:{reward:1,table:'deepFind',fatigue:4,msg:'安全な足場から箱を回収'},partial:{reward:1,table:'deepFind',fatigue:10,msg:'箱を回収したが疲労した'},fail:{fatigue:8,msg:'足場が見つからなかった'}},
+  {id:'leave',label:'水に入らず離れる',cost:5,base:100,hint:'危険回避',win:{msg:'浸水区域を避けた'}}
+ ]},
+ {id:'archive',title:'未整理の台帳',text:'過去の収蔵品と警備経路が記されている。',clue:'古い収蔵台帳が開いたまま残る。',min:2,max:2,rooms:['地下書庫','骨董品室','封鎖された収蔵庫'],choices:[
+  {id:'ledger',label:'収蔵品の記録を持ち帰る',cost:25,base:75,stat:'search',forbid:['dossier'],forbidInherited:['dossier'],hint:'生還すると次回の秘蔵品の間へ',win:{flags:['dossier'],msg:'家宝の目録を発見した'},partial:{flags:['clue'],msg:'一部の金庫情報だけ解読'},fail:{alert:8,msg:'記録が損傷していた'}},
+  {id:'route',label:'警備経路を読み取る',cost:12,base:100,hint:'警戒−15・非常出口情報',win:{flags:['exit'],alert:-15,msg:'警備経路と非常口を確認した'}}
+ ]},
+ {id:'locker',title:'警備員の保管棚',text:'警備用の棚に押収品らしい荷物がある。',clue:'警備用の棚に封印された荷物がある。',min:2,max:2,rooms:['封鎖された収蔵庫','宝飾品保管室','地下書庫'],choices:[
+  {id:'open',label:'静かに棚を開ける',cost:22,base:76,stat:'stealth',hint:'Rare以上1点／接敵の危険',win:{reward:1,table:'displayFind',msg:'押収品を回収'},partial:{reward:1,table:'displayFind',alert:15,msg:'押収品を得たが警戒上昇'},fail:{enemy:true,alert:18,msg:'警備兵が現れた'}},
+  {id:'key',label:'鍵の管理記録を確認',cost:12,base:80,stat:'search',hint:'金庫の鍵を確保する機会',win:{flags:['key'],msg:'予備の鍵を確保'},partial:{flags:['trapKnown'],msg:'鍵はないが罠の記録を発見'},fail:{alert:6,msg:'記録は読めなかった'}}
+ ]},
+ {id:'decoy',title:'囮の展示台',text:'豪華な展示台の周囲に仕掛けが見える。',clue:'展示台の縁に不自然な仕掛けがある。',min:3,max:3,rooms:['隠された展示室','秘蔵品の間','秘密収蔵室'],choices:[
+  {id:'inspect',label:'展示台の構造を確認',cost:20,base:84,stat:'search',bonusFlag:'trapKnown',hint:'高級財宝／罠の危険',win:{reward:1,table:'deepFind',msg:'囮の裏から本物の財宝を回収'},partial:{reward:1,table:'deepFind',hp:-8,msg:'財宝は得たが罠で軽傷'},fail:{hp:-15,alert:15,msg:'囮の罠が作動した'}},
+  {id:'avoid',label:'仕掛けを記録して離れる',cost:10,base:100,hint:'罠の知識／警戒−8',win:{flags:['trapKnown'],alert:-8,msg:'仕掛けの知識を得て離れた'}}
+ ]},
+ {id:'display',title:'封印された展示箱',text:'箱の中身は見えないが、厳重に保管されている。',clue:'封印された展示箱が残っている。',min:3,max:3,rooms:['家宝保管室','地下金庫前室','秘蔵品の間'],choices:[
+  {id:'unlock',label:'金庫の鍵を使う',cost:12,base:100,require:['key'],hint:'鍵消費／高級財宝1点',win:{consume:['key'],reward:1,table:'deepFind',msg:'鍵で展示箱を開けた'}},
+  {id:'force',label:'強引に開く',cost:20,base:60,stat:'fight',hint:'高級財宝／警備・負傷',win:{reward:1,table:'deepFind',alert:20,msg:'展示箱を開いた'},partial:{reward:1,table:'deepFind',alert:30,hp:-10,msg:'財宝を得たが負傷'},fail:{enemy:true,alert:25,hp:-10,msg:'警報で警備兵が来た'}},
+  {id:'leave',label:'鍵を温存して離れる',cost:5,base:100,hint:'危険回避',win:{msg:'展示箱を残した'}}
+ ]},
+ {id:'lift',title:'古い業務用昇降機',text:'使われていない昇降機が帰路につながっているらしい。',clue:'壁に古い昇降機の案内がある。',min:3,max:3,rooms:['地下金庫前室','秘密収蔵室','隠された展示室'],choices:[
+  {id:'check',label:'昇降機の経路を調べる',cost:15,base:78,stat:'scan',hint:'隠し通路または非常出口',win:{flags:['secret'],msg:'昇降機脇に短い抜け道を確保'},partial:{flags:['exit'],msg:'非常口につながる経路を確認'},fail:{alert:10,msg:'昇降機は利用不能だった'}},
+  {id:'compass',label:'方位磁石で帰路を割り出す',tool:'ITM-00012',cost:10,base:90,stat:'scan',hint:'隠し通路／失敗しても出口情報',win:{flags:['secret'],msg:'安全な抜け道を特定した'},partial:{flags:['exit'],msg:'非常口の位置を確認'},fail:{flags:['exit'],msg:'非常口への方角を確認した'}},
+  {id:'leave',label:'通常の帰路を使う',cost:5,base:100,hint:'時間温存',win:{msg:'昇降機を使わなかった'}}
+ ]},
+ {id:'forgotten',title:'忘れられた秘密収蔵室',text:'家具の奥に小さな未発見の保管空間が隠れていた。',clue:'家具の奥に明らかに不自然な空間がある。',min:0,max:1,rare:true,choices:[
+  {id:'one',label:'安全に一点だけ回収',cost:15,base:100,hint:'Epic以上1点／装備条件なし',win:{reward:1,table:'forgotten',msg:'秘密収蔵室から財宝を回収'}},
+  {id:'all',label:'奥まで徹底的に探る',cost:35,base:72,stat:'search',hint:'Epic以上最大2点／負傷と警備の危険',win:{reward:2,table:'forgotten',alert:15,msg:'秘密収蔵室の財宝を回収'},partial:{reward:1,table:'forgotten',alert:20,hp:-8,msg:'一部回収したが負傷'},fail:{alert:25,enemy:true,hp:-12,msg:'物音で警備兵が来た'}},
+  {id:'leave',label:'危険を避けて離れる',cost:5,base:100,hint:'時間温存',win:{msg:'秘密収蔵室を後にした'}}
+ ]}
+].map(e=>Object.freeze({...e,searched:true})));
+function specialLocations(seed){
+ const g={seed:seedOf((seed>>>0)^0xa5a5f00d)},world=generateWorld(seed),out=[];
+ for(let d=0;d<4;d++){
+  const roll=rng(g),count=roll<.05?0:roll<.75?1:2;
+  for(let n=0;n<count;n++){
+   const choices=SPECIAL_EVENTS.filter(e=>!e.rare&&e.min===d&&!out.some(x=>x.id===e.id)).flatMap(e=>world.layers[d].flatMap((room,j)=>e.rooms.includes(room.name)&&!out.some(x=>x.depth===d&&x.room===j)?[{id:e.id,depth:d,room:j}]:[]));
+   if(!choices.length)break;
+   out.push(choices[Math.floor(rng(g)*choices.length)]);
+  }
+ }
+ if(rng(g)<.01){
+  const free=world.layers.slice(0,2).flatMap((layer,d)=>layer.map((_,room)=>({id:'forgotten',depth:d,room}))).filter(x=>!out.some(y=>y.depth===x.depth&&y.room===x.room));
+  // Guarantee a free slot for the rare event by replacing a regular one if needed.
+  if(free.length)out.push(free[Math.floor(rng(g)*free.length)]);
+  else{const j=out.findIndex(x=>x.depth<=1);out[j]={...out[j],id:'forgotten'}}
+ }
+ return out;
+}
+function specialAt(s){
+ if(s.specialEvents!==1||!s.world||!s.events)return null;
+ const x=specialLocations(s.initialSeed).find(x=>x.depth===depth(s)&&x.room===s.world.positions[depth(s)]&&!s.events.done.includes(x.id));
+ return x?SPECIAL_EVENTS.find(e=>e.id===x.id):null;
+}
+const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1],heirloom:[0,0,0,0,850,150],jackpot:[0,0,0,600,350,50],smallFind:[400,350,200,45,4,1],displayFind:[0,0,720,240,38,2],deepFind:[0,0,400,480,110,10],forgotten:[0,0,0,700,260,40]});
 function jackpotLocation(seed){
  const g={seed:seedOf((seed>>>0)^0x6d2b79f5)};
  if(rng(g)>=.03)return null;
@@ -224,17 +307,17 @@ function jackpotLocation(seed){
 function eventStart(seed,carry=[]){const g={seed:seedOf((seed>>>0)^0xc2b2ae35)},inherited=CARRY_FLAGS.filter(f=>carry.includes(f));return {v:1,flags:inherited.slice(),inherited,done:[],jackpot:jackpotLocation(seed),cacheDepth:1+Math.floor(rng(g)*3)}}
 function eventEligible(s,e){
  const q=s.events,d=depth(s);
- return !!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.inherited||e.inherited.every(f=>q.inherited?.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth)&&(e.id!=='jackpot'||!!q.jackpot&&d===q.jackpot.depth&&s.world.positions[d]===q.jackpot.room);
+ return (!SPECIAL_EVENTS.includes(e)||specialAt(s)?.id===e.id)&&!!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.inherited||e.inherited.every(f=>q.inherited?.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth)&&(e.id!=='jackpot'||!!q.jackpot&&d===q.jackpot.depth&&s.world.positions[d]===q.jackpot.room);
 }
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
- const e=EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
+ const e=EVENTS.find(x=>x.id===parts[1])||SPECIAL_EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
  const allowed=eventEligible(s,e)&&(!c.tool||toolIds(s.gear).includes(c.tool))&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
  const modifiers=c.base===100?{}:{装備:s.gear[c.stat]||0,警戒:-Math.floor(s.alert*.12),疲労:-Math.floor(s.fatigue*.1),知識:c.bonusFlag&&s.events.flags.includes(c.bonusFlag)?15:0};
  const p=c.base===100?100:clamp(c.base+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
  return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
 }
-function eventOptions(s){return EVENTS.filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
+function eventOptions(s){return [...SPECIAL_EVENTS,...EVENTS].filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
 // NPCs use their own deterministic RNG stream. They act only when game time advances.
 const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
 function npcStart(seed,world){
@@ -291,11 +374,11 @@ function npcAdvance(s,catalog){
   }
  }
 }
-function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false){
+function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,specialEvents=false){
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -431,6 +514,7 @@ function step(source,action,catalog=[]){
    for(const flag of effect.flags||[])if(!s.events.flags.includes(flag))s.events.flags.push(flag);
    for(const flag of effect.consume||[])s.events.flags=s.events.flags.filter(x=>x!==flag);
    s.alert+=effect.alert||0;if(effect.hp<0)hurt(s,-effect.hp);
+   if(effect.heal>0)s.hp=Math.min(100,s.hp+effect.heal);s.fatigue=Math.max(0,s.fatigue+(effect.fatigue||0));
    const found=[];
    if(s.hp>0)for(let i=0;i<(effect.reward||0);i++){const item=reward(s,catalog,0,effect.table);if(item)found.push(item.name)}
    if(effect.enemy&&s.hp>0)encounter(s);
@@ -491,7 +575,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
