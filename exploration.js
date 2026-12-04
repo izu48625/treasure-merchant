@@ -4260,7 +4260,7 @@ function challengeCampaignBoss(stage){
 }
 let choicePreview=null,choicePreviewOpen=false;
 function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c))}
-function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,base:it.base,kg:weightTenths(it.id)/10}))}
+function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,group:it.group,base:it.base,kg:weightTenths(it.id)/10}))}
 function choiceLoadout(){
  const entries=EQUIP_SLOTS.map(slot=>{const g=gearItem(slot);if(!g)return null;const p=pilotDefinition(g);return {slot,id:g.it.id,kg:weightTenths(g.it.id)/10,effect:p?.effect,style:p?.style}}).filter(Boolean);
  return window.TreasureChoiceCore.buildGear(gearStats(),entries);
@@ -4270,7 +4270,7 @@ function choiceBegin(seed){
  const risk=equippedUids();if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
- const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true);
+ const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true);
  if(!c||!S.valid(c,item))return;
  state.choiceRun=c;saveWithCommit(()=>render());
 }
