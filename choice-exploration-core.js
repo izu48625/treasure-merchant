@@ -4,14 +4,14 @@
 'use strict';
 const CFG=Object.freeze({duration:300,maxHp:100,capacity:12,pouchSlots:2,pouchKg:2,
  costs:Object.freeze({search:15,stealth:10,fight:20}),base:Object.freeze({search:82,stealth:83,fight:64,retreat:94}),
- rarity:Object.freeze([650,280,60,9,1,0]),bands:Object.freeze(['Common','Uncommon','Rare','Epic','Legendary','Mythic']),
+ rarity:Object.freeze([648,280,60,9,2.5,.5]),bands:Object.freeze(['Common','Uncommon','Rare','Epic','Legendary','Mythic']),
  names:Object.freeze(['大成功','成功','部分成功','失敗','大失敗'])});
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const int=(x,a,b,d=a)=>Number.isFinite(x)?clamp(Math.round(x),a,b):d;
 const DEPTH=Object.freeze([
- Object.freeze({name:'浅層',weights:Object.freeze([650,280,60,9,1,0]),penalty:0,rooms:Object.freeze(['玄関ホール','応接室','客室','食堂','庭園側廊下'])}),
- Object.freeze({name:'中層',weights:Object.freeze([450,350,160,35,5,0]),penalty:5,rooms:Object.freeze(['書斎','美術品展示室','寝室','使用人室','古時計の間'])}),
- Object.freeze({name:'深層',weights:Object.freeze([250,350,290,90,19,1]),penalty:11,rooms:Object.freeze(['地下書庫','宝飾品保管室','封鎖された収蔵庫','ワイン貯蔵庫','骨董品室'])}),
+ Object.freeze({name:'浅層',weights:Object.freeze([648,280,60,9,2.5,.5]),penalty:0,rooms:Object.freeze(['玄関ホール','応接室','客室','食堂','庭園側廊下'])}),
+ Object.freeze({name:'中層',weights:Object.freeze([448,350,160,35,6,1]),penalty:5,rooms:Object.freeze(['書斎','美術品展示室','寝室','使用人室','古時計の間'])}),
+ Object.freeze({name:'深層',weights:Object.freeze([249,350,290,90,19,2]),penalty:11,rooms:Object.freeze(['地下書庫','宝飾品保管室','封鎖された収蔵庫','ワイン貯蔵庫','骨董品室'])}),
  Object.freeze({name:'最深層',weights:Object.freeze([100,250,400,200,45,5]),penalty:19,rooms:Object.freeze(['秘密収蔵室','地下金庫前室','家宝保管室','隠された展示室','秘蔵品の間'])})
 ]);
 const legacyBand=Object.freeze({N:0,C:1,R:2,SR:3,SSR:4,UR:5,EX:5});
@@ -109,13 +109,23 @@ const EVENTS=Object.freeze([
   {id:'unlock',label:'金庫の鍵で開ける',cost:25,base:100,require:['key'],hint:'鍵・目録を消費／Legendary以上1点',win:{consume:['key','dossier'],reward:1,table:'heirloom',msg:'目録の秘蔵品を回収した'}},
   {id:'force',label:'強引に開ける',cost:30,base:52,stat:'fight',bonusFlag:'trapKnown',hint:'目録を消費して高級財宝／負傷・増援の危険',win:{consume:['dossier'],reward:1,table:'heirloom',alert:25,msg:'秘蔵品を奪った。警報が鳴った'},partial:{consume:['dossier'],reward:1,table:'heirloom',hp:-18,alert:35,enemy:true,msg:'秘蔵品を回収したが負傷し増援が来た'},fail:{hp:-20,alert:30,enemy:true,msg:'開錠失敗。目録は残った'}},
   {id:'leave',label:'今回は諦める',cost:5,base:100,hint:'目録を温存／生還を優先',win:{msg:'秘蔵品の間を後にした'}}
+ ]},
+ {id:'jackpot',title:'見落とされていた隠し箱',text:'家具の裏に小さな箱がある。豪邸の価値を考えると中身は相当なものかもしれない。',min:0,max:1,searched:true,choices:[
+  {id:'open',label:'慎重に箱を開ける',cost:15,base:100,hint:'装備条件なし／Epic以上1点、警戒+8',win:{reward:1,table:'jackpot',alert:8,msg:'隠し箱から思わぬ財宝を発見した'}},
+  {id:'leave',label:'箱を残す',cost:5,base:100,hint:'危険を避け、時間を節約',win:{msg:'箱を残して移動した'}}
  ]}
 ]);
-const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1],heirloom:[0,0,0,0,850,150]});
-function eventStart(seed,carry=[]){const g={seed:seedOf((seed>>>0)^0xc2b2ae35)},inherited=CARRY_FLAGS.filter(f=>carry.includes(f));return {v:1,flags:inherited.slice(),inherited,done:[],cacheDepth:1+Math.floor(rng(g)*3)}}
+const EVENT_TABLES=Object.freeze({vault:[0,0,300,500,180,20],cache:[0,250,500,230,19,1],heirloom:[0,0,0,0,850,150],jackpot:[0,0,0,600,350,50]});
+function jackpotLocation(seed){
+ const g={seed:seedOf((seed>>>0)^0x6d2b79f5)};
+ if(rng(g)>=.03)return null;
+ const depth=rng(g)<.7?0:1,world=generateWorld(seed);
+ return {depth,room:Math.floor(rng(g)*world.layers[depth].length)};
+}
+function eventStart(seed,carry=[]){const g={seed:seedOf((seed>>>0)^0xc2b2ae35)},inherited=CARRY_FLAGS.filter(f=>carry.includes(f));return {v:1,flags:inherited.slice(),inherited,done:[],jackpot:jackpotLocation(seed),cacheDepth:1+Math.floor(rng(g)*3)}}
 function eventEligible(s,e){
  const q=s.events,d=depth(s);
- return !!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.inherited||e.inherited.every(f=>q.inherited?.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth);
+ return !!q&&s.status==='playing'&&!s.enemy&&s.remaining>0&&!q.done.includes(e.id)&&d>=e.min&&d<=e.max&&(!e.searched||site(s)?.searches>0)&&(!e.any||e.any.some(f=>q.flags.includes(f)))&&(!e.inherited||e.inherited.every(f=>q.inherited?.includes(f)))&&(!e.alert||s.alert>=e.alert)&&(e.id!=='cache'||d===q.cacheDepth)&&(e.id!=='jackpot'||!!q.jackpot&&d===q.jackpot.depth&&s.world.positions[d]===q.jackpot.room);
 }
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
@@ -339,7 +349,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,EVENTS,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

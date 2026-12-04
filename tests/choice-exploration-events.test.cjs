@@ -5,8 +5,8 @@ const items=['N','C','R','SR','SSR','UR','EX'].map((rarity,i)=>({id:'T'+i,name:'
 const lookup=id=>items.find(x=>x.id===id),copy=x=>JSON.parse(JSON.stringify(x));
 function choose(s,a,condition){for(let seed=1;seed<100000;seed+=137){const n=C.step({...s,seed},a,items);if(n&&condition(n))return n}throw Error('No outcome: '+a)}
 function searched(s){C.site(s).searches++;s.turns++;s.remaining-=15;return s}
-test('V2 Phase2C declarative graph has 7 events with distinct actions; conditional options and no mutation',()=>{
- assert.equal(C.EVENTS.length,7);assert.equal(new Set(C.EVENTS.map(e=>e.id)).size,7);
+test('V2 Phase2C declarative graph has 8 events with distinct actions; conditional options and no mutation',()=>{
+ assert.equal(C.EVENTS.length,8);assert.equal(new Set(C.EVENTS.map(e=>e.id)).size,8);
  assert.ok(C.EVENTS.every(e=>e.choices.length>=2));
  const s=C.start(123);assert.equal(C.eventOptions(s).length,0);searched(s);
  const before=copy(s);assert.ok(C.eventOptions(s).some(e=>e.id==='letter'));assert.deepEqual(s,before);

@@ -38,6 +38,8 @@ function valid(c,lookup){
   if(!s.world||!e||e.v!==1||e.cacheDepth!==Core.eventStart(s.initialSeed).cacheDepth||!Array.isArray(e.flags)||!unique(e.flags)||!e.flags.every(f=>Core.EVENT_FLAGS.includes(f))||!Array.isArray(e.done)||!unique(e.done)||!e.done.every(id=>Core.EVENTS.some(x=>x.id===id))||e.done.length>s.turns)return false;
   if(e.inherited!==undefined&&(!Array.isArray(e.inherited)||!unique(e.inherited)||!e.inherited.every(f=>Core.CARRY_FLAGS.includes(f))||s.turns===0&&(e.flags.length!==e.inherited.length||!e.flags.every(f=>e.inherited.includes(f)))||e.done.includes('heirloom')&&!e.inherited.includes('dossier')))return false;
   if(e.inherited===undefined&&e.done.includes('heirloom'))return false;
+  if(e.jackpot!==undefined){const expected=Core.jackpotLocation(s.initialSeed);if(expected===null?e.jackpot!==null:!e.jackpot||e.jackpot.depth!==expected.depth||e.jackpot.room!==expected.room)return false;}
+  if(e.done.includes('jackpot')&&!e.jackpot)return false;
  }
  if(s.npcs!==undefined){
   const sim=s.npcs;if(!sim||!s.world||!s.events||sim.v!==1||!integer(sim.seed,1,4294967295)||!integer(sim.tick,0,Math.floor((300-s.remaining)/20))||!Array.isArray(sim.actors))return false;
