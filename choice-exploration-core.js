@@ -155,6 +155,25 @@ function toolOptions(s){
  if(!s.tactics||s.status!=='playing'||s.enemy||s.remaining===0)return [];
  return toolIds(s.gear).flatMap(id=>{const t=FIELD_TOOLS[id],p=preview(s,'tool:'+t.action);return p?.allowed?[{...p,title:t.title,text:t.text,name:t.name}]:[]});
 }
+// Permanent merchant facilities, separate from at-risk equipment.
+const BASE_FACILITIES=Object.freeze({
+ medical:Object.freeze({name:'医務室',costs:Object.freeze([5000,20000,75000]),effect:'休息時の体力回復 +2／Lv、疲労回復 +3／Lv'}),
+ workshop:Object.freeze({name:'工房',costs:Object.freeze([8000,30000,120000]),effect:'探索時の重量容量 +1kg／Lv（上限30kg）'}),
+ intel:Object.freeze({name:'情報室',costs:Object.freeze([10000,40000,150000]),effect:'索敵・観察系の装備補正 +3pt／Lv（上限30pt）'})
+});
+function baseValid(b){
+ return b===undefined||!!b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===3&&Object.keys(BASE_FACILITIES).every(k=>Number.isInteger(b[k])&&b[k]>=0&&b[k]<=3);
+}
+function baseLevels(b){return b&&baseValid(b)?{...b}:{medical:0,workshop:0,intel:0}}
+function basePlan(b,balance,id,expected){
+ if(!baseValid(b)||!Object.hasOwn(BASE_FACILITIES,id)||typeof balance!=='string'||!/^\d{1,120}$/.test(balance))return null;
+ const levels=baseLevels(b),level=levels[id],cost=BASE_FACILITIES[id].costs[level];
+ if(level!==expected||cost===undefined||BigInt(balance)<BigInt(cost))return null;
+ return {levels:{...levels,[id]:level+1},cash:(BigInt(balance)-BigInt(cost)).toString(),cost};
+}
+function applyBase(g,b){
+ const levels=baseLevels(b);return {...g,capacity:int(g.capacity+levels.workshop,6,30,12),scan:int(g.scan+levels.intel*3,0,30,0),...(levels.medical?{medical:levels.medical}:{})};
+}
 function buildGear(stats,entries=[]){
  const g={fight:Math.round((Math.max(14,...(stats.weapons||[]).map(w=>w.attack))-14)*.5),defense:stats.defense||0,
  capacity:stats.weightLimit||12,stealth:Math.round(((stats.speed||118)-118)*.8),retreat:Math.round(((stats.speed||118)-118)*.55),
@@ -472,7 +491,7 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
   world,...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
-  gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
+  gear:{...(Number.isInteger(gear.medical)&&gear.medical>=1&&gear.medical<=3?{medical:gear.medical}:{}),...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
  const great=Math.floor(p*.13),success=Math.floor(p*.64),partial=p-great-success,fail=Math.floor((100-p)*.78);
@@ -621,7 +640,7 @@ function step(source,action,catalog=[]){
   if(outcome<=2){s.tactics.observed=outcome===0?20:outcome===1?15:10;msg='弱点を確認：次の戦闘成功率+'+s.tactics.observed+'ポイント'}
   else{s.alert+=outcome===4?14:6;if(outcome===4)hurt(s,8);msg='観察に失敗'}
  }else if(action==='rest'){
-  const recoveredFatigue=Math.min(28,s.fatigue),recoveredHp=Math.min(5,100-s.hp);s.fatigue-=recoveredFatigue;s.hp+=recoveredHp;s.alert+=3;msg='休息：疲労-'+recoveredFatigue+'、体力+'+recoveredHp+'、警戒+3'
+  const recoveredFatigue=Math.min(28+3*(s.gear.medical||0),s.fatigue),recoveredHp=Math.min(5+2*(s.gear.medical||0),100-s.hp);s.fatigue-=recoveredFatigue;s.hp+=recoveredHp;s.alert+=3;msg='休息：疲労-'+recoveredFatigue+'、体力+'+recoveredHp+'、警戒+3'
  }else if(action==='search'||p.searchMode){
   const m=p.searchMode,profile=s.roomSearch?roomProfile(s):null;
   s.fatigue+=(m?.fatigue??5)+Math.ceil(Math.max(0,weight(s)-s.gear.capacity));
@@ -670,7 +689,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,BASE_FACILITIES,baseValid,baseLevels,basePlan,applyBase,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

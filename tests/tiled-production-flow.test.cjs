@@ -11423,3 +11423,14 @@ test('V2 Phase2B production equipped pack and shoes modify saved odds, contextua
  act('rest',{rev:'1'});assert.equal(state.choiceRun.run.fatigue,0);assert.equal(state.choiceRun.run.remaining,260);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.rev,2);
 });
+
+test('V2 merchant facility purchase is durable, stale clicks rejected, raid snapshots bonus',async()=>{
+ const {t,state,gameWindow}=await harness(()=>.23);
+ state.cash='50000';const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ act('open');assert.match(t.contents(),/財宝商会・施設拡張/);
+ act('base:workshop:0');assert.equal(state.cash,'42000');assert.equal(state.choiceBase.workshop,1);
+ act('base:workshop:0');assert.equal(state.cash,'42000');assert.equal(state.choiceBase.workshop,1);
+ act('base:medical:0');assert.equal(state.cash,'37000');
+ act('start');assert.equal(state.choiceRun.run.gear.capacity,13);assert.equal(state.choiceRun.run.gear.medical,1);
+ act('base:workshop:1');assert.equal(state.cash,'37000');assert.equal(state.choiceBase.workshop,1);
+});
