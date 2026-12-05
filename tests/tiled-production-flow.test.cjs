@@ -11376,7 +11376,10 @@ test('V2 Phase1B production lobby begins a saved raid, resumes it, rejects stale
   next.gameWindow.explorationAction({dataset:{explore:'choice-retreat',rev:String(next.state.choiceRun.rev)}});
  }
  assert.notEqual(next.state.choiceRun.run.status,'playing');assert.equal(next.state.choiceRun.settled,true);
- assert.deepEqual(next.received,next.state.choiceRun.run.recovered.map(x=>({id:x.id,q:x.q})));
+ const recovered=next.state.choiceRun.run.recovered,known=recovered.filter(x=>!x.unappraised).map(x=>({id:x.id,q:x.q})),hidden=recovered.filter(x=>x.unappraised).map(x=>({id:x.id,q:x.q}));
+ assert.deepEqual(next.received,known);
+ if(hidden.length){assert.match(next.t.contents(),/まとめて鑑定する/);const rev=String(next.state.choiceRun.rev);next.gameWindow.explorationAction({dataset:{explore:'choice-appraise',rev}});assert.equal(next.state.choiceRun.appraised,true);next.gameWindow.explorationAction({dataset:{explore:'choice-appraise',rev}});}
+ assert.deepEqual(next.received,[...known,...hidden]);
  const before=JSON.stringify(next.state.inv),count=next.received.length;
  next.gameWindow.explorationAction({dataset:{explore:'choice-retreat',rev:String(next.state.choiceRun.rev)}});
  assert.equal(JSON.stringify(next.state.inv),before);assert.equal(next.received.length,count);

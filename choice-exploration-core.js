@@ -93,6 +93,24 @@ function depth(s){return s.world?.depth??0}
 function site(s){return s.world?.layers[depth(s)][s.world.positions[depth(s)]]||null}
 function weight(s){return Math.round(s.loot.reduce((n,x)=>n+x.kg,s.gear?.carriedKg||0)*10)/10}
 function value(s){return s.loot.reduce((n,x)=>n+x.value,0)}
+// Independent stream: appraisal does not change rarity or the action RNG.
+const QUALITY_FACTORS=Object.freeze([.7,1,1.6,2.8]);
+const QUALITY_NAMES=Object.freeze(['劣化','標準','良好','極上']);
+function appraisalRoll(seed,tid){
+ const g={seed:seedOf((seed>>>0)^Math.imul(tid,0x9e3779b9)^0x4f1bbcdc)};
+ if(rng(g)>=.25)return null;
+ const r=rng(g);return r<.18?0:r<.68?1:r<.94?2:3;
+}
+function treasureName(row,reveal=false){return row?.unappraised&&!reveal?'未鑑定の財宝':row?.name||''}
+function estimate(row,reveal=false){
+ if(!row.unappraised||reveal)return [row.value,row.value];
+ const base=row.value/QUALITY_FACTORS[row.q],unit=Math.max(100,10**Math.floor(Math.log10(Math.max(1,base))));
+ return [Math.max(0,Math.floor(Math.max(0,base-1)/unit)*unit*.7),Math.ceil((base+1)/unit)*unit*2.8].map(Math.round);
+}
+function displayValue(rows,reveal=false){
+ const v=rows.reduce((a,x)=>{const r=estimate(x,reveal);return [a[0]+r[0],a[1]+r[1]]},[0,0]);
+ return v[0]===v[1]?v[0].toLocaleString():v[0].toLocaleString()+'〜'+v[1].toLocaleString();
+}
 function phase(s){return s.status!=='playing'?'ended':s.remaining===0?'emergency':s.enemy?'encounter':'exploring'}
 // Convert actual equipped items rather than granting bonuses for choosing a label.
 const TOOL_EFFECTS=Object.freeze({
@@ -344,7 +362,7 @@ function npcPreview(s,action){
  const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack','recover'].includes(kind))return null;
  if(kind==='recover'){if(s.npcs.v!==2)return null;return {action,allowed:npcBodies(s).includes(n)&&!s.enemy&&s.remaining>=10&&s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100,cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false}}
  const cost=kind==='attack'?20:10,eligible=npcHere(s).includes(n)&&!n.interacted&&!s.enemy&&s.remaining>=cost;
- const payment=s.loot.filter(x=>!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
+ const payment=s.loot.filter(x=>!x.unappraised&&!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
  const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
  const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:n.role==='協力型'?12:0,警戒:-Math.floor(s.alert*.1)}:{};
  const p=kind==='trade'?100:clamp((kind==='ally'?82:60)+Object.values(mods).reduce((a,b)=>a+b,0),5,98);
@@ -449,11 +467,11 @@ function npcAdvanceAdvanced(s,catalog){
   for(const n of sim.actors){if(n.status==='active'&&(n.hp<=NPC_POLICY[n.role].hp||n.loot.length>=NPC_POLICY[n.role].limit))retire(n,'escaped')}
  }
 }
-function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false){
+function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false,appraisal=false){
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -530,8 +548,8 @@ function reward(s,catalog,bonus=0,table,profile=null){
  if(!pool.length)return null;
  let roll=rng(s)*pool.reduce((n,x)=>n+roomItemWeight(profile,x),0),it=pool[pool.length-1];
  for(const x of pool){roll-=roomItemWeight(profile,x);if(roll<0){it=x;break}}
- const q=rng(s)<.7?1:2;
- const row={tid:s.nextTid++,id:it.id,q,name:it.name,rarity:it.rarity,band:CFG.bands[band],kg:Math.max(.1,Number(it.kg)||1),value:Math.max(0,Math.round(Number(it.base||0)*(q===2?1.6:1)))};
+ const ordinary=rng(s)<.7?1:2,tid=s.nextTid++,hidden=s.appraisal===1?appraisalRoll(s.initialSeed,tid):null,q=hidden===null?ordinary:hidden;
+ const row={tid,id:it.id,q,name:it.name,rarity:it.rarity,band:CFG.bands[band],kg:Math.max(.1,Number(it.kg)||1),value:Math.max(0,Math.round(Number(it.base||0)*QUALITY_FACTORS[q])),...(hidden!==null?{unappraised:true}:{})};
  s.loot.push(row);return row;
 }
 function encounter(s){if(s.enemy)return;if(s.tactics)s.tactics.observed=0;const r=rng(s),d=depth(s);s.enemy=r<.6-d*.12?{kind:'巡回型',penalty:0}:r<.9-d*.07?{kind:'追跡型',penalty:10}:{kind:'重装型',penalty:18}}
@@ -564,7 +582,7 @@ function step(source,action,catalog=[]){
   if(s.gear.fieldTool===p.toolId)s.tactics.toolUsed=true;else s.tactics.extraUsed.push(p.toolId);s.fatigue+=3;
   if(p.tool.action==='map-route'){if(!s.events.flags.includes('exit'))s.events.flags.push('exit');msg=p.tool.tier?'地図を解読。'+p.tool.text:'施設案内図から非常出口の位置を特定した'}
   else if(p.tool.action==='compass-route'){s.tactics.routeBonus=12;msg='帰路を確認した。次の通常撤退＋12ポイント'}
-  else{const loc=site(s);loc.searches++;s.alert+=outcome<=1?5:12;if(outcome<=2){const a=reward(s,catalog,0,undefined,s.roomSearch?roomProfile(s):null);if(a)loc.stock--;msg=a?'明かりで財宝を発見：'+a.name:'財宝なし'}else{msg='照らしたが財宝は見つからなかった';if(outcome===4)encounter(s)}}
+  else{const loc=site(s);loc.searches++;s.alert+=outcome<=1?5:12;if(outcome<=2){const a=reward(s,catalog,0,undefined,s.roomSearch?roomProfile(s):null);if(a)loc.stock--;msg=a?'明かりで財宝を発見：'+treasureName(a):'財宝なし'}else{msg='照らしたが財宝は見つからなかった';if(outcome===4)encounter(s)}}
  }else if(p.npc){
   const n=s.npcs.actors.find(x=>x.id===p.npc.id);n.interacted=true;
   if(p.kind==='recover'){
@@ -593,7 +611,7 @@ function step(source,action,catalog=[]){
    s.alert+=effect.alert||0;if(effect.hp<0)hurt(s,-effect.hp);
    if(effect.heal>0)s.hp=Math.min(100,s.hp+effect.heal);s.fatigue=Math.max(0,s.fatigue+(effect.fatigue||0));
    const found=[];
-   if(s.hp>0)for(let i=0;i<(effect.reward||0);i++){const item=reward(s,catalog,0,effect.table);if(item)found.push(item.name)}
+   if(s.hp>0)for(let i=0;i<(effect.reward||0);i++){const item=reward(s,catalog,0,effect.table);if(item)found.push(treasureName(item))}
    if(effect.enemy&&s.hp>0)encounter(s);
    msg=effect.msg+(found.length?'：'+found.join('・'):'');
   }else msg='何も得られなかった';
@@ -612,7 +630,7 @@ function step(source,action,catalog=[]){
    const a=reward(s,catalog,0,undefined,profile);if(loc&&a)loc.stock--;
    const double=action==='search:thorough'?outcome<=1:action==='search:quick'?false:outcome===0;
    const b=double&&(!loc||loc.stock>0)?reward(s,catalog,0,undefined,profile):null;if(loc&&b)loc.stock--;
-   msg=[a,b].filter(Boolean).map(x=>x.name).join('・')||'財宝なし';s.alert+=outcome===2?(m?.partialAlert??12):(m?.successAlert??3);
+   msg=[a,b].filter(Boolean).map(x=>treasureName(x)).join('・')||'財宝なし';s.alert+=outcome===2?(m?.partialAlert??12):(m?.successAlert??3);
   }else {s.alert+=outcome===4?20:10;if(outcome===4){hurt(s,13);msg='罠で負傷'}else{encounter(s);msg='敵に遭遇'}}
   if(!s.enemy&&s.hp>0&&rng(s)<encounterRisk(s)*(m?.risk??1))encounter(s);
   if(m)msg=m.name+'：'+msg;
@@ -622,7 +640,7 @@ function step(source,action,catalog=[]){
   else{s.alert+=outcome===4?20:12;encounter(s);if(outcome===4)hurt(s,12);msg='発見された'}
  }else if(action==='fight'){
   s.fatigue+=12;s.alert+=(outcome===0?12:20)+(s.gear.noise||0);if(s.npcs)s.npcs.ally=null;if(s.tactics)s.tactics.observed=0;
-  if(outcome<=2){if(outcome>0)hurt(s,outcome===1?8:24);if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+a.name:'')}else msg='相討ちで死亡・戦利品なし'}
+  if(outcome<=2){if(outcome>0)hurt(s,outcome===1?8:24);if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+treasureName(a):'')}else msg='相討ちで死亡・戦利品なし'}
   else{hurt(s,outcome===3?26:45);msg='負傷・敵は残存'}
  }else{
   s.fatigue+=4;
@@ -652,7 +670,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,distribution});
+const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
