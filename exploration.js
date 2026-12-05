@@ -4259,7 +4259,7 @@ function challengeCampaignBoss(stage){
  saveWithCommit(()=>render());
 }
 let choicePreview=null,choicePreviewOpen=false;
-function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c))}
+function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c)||window.TreasureChoiceSession.pending(c))}
 function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,group:it.group,base:it.base,kg:weightTenths(it.id)/10}))}
 let choiceExtraUids=[];
 function choiceExtras(){
@@ -4285,7 +4285,7 @@ function choiceBegin(seed){
  const risk=[...equippedUids(),...choiceExtras().selected];if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
- const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true);
+ const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true,true);
  if(!c||!S.valid(c,item))return;
  state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
 }
@@ -4304,8 +4304,15 @@ function choiceAdvance(rev,action,tid){
  // The terminal marker and inventory/collection delta are persisted in the same save transaction.
  state.choiceRun=next.checkpoint;saveWithCommit(()=>render());
 }
+function choiceAppraise(rev){
+ const S=window.TreasureChoiceSession,c=state.choiceRun;
+ if(!S||!storageReady||actionPersisting||!S.valid(c,item)||!S.pending(c))return;
+ const result=S.appraise(c,rev);if(!result||!S.valid(result.checkpoint,item))return;
+ for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
+ state.choiceRun=result.checkpoint;saveWithCommit(()=>render());
+}
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>window.TreasureChoiceSession.valid(state.choiceRun,item),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){

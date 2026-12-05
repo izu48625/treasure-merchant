@@ -7,6 +7,7 @@ const unique=a=>new Set(a).size===a.length;
 // Allow a transient development snapshot of the original map; production remains Uncommon.
 function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.rarity==='SR'&&it.rarity==='C'}
 function active(c){return c!=null&&c.run?.status==='playing'}
+function pending(c){return !!(c?.settled&&c.run?.appraisal===1&&c.run.recovered?.some(x=>x.unappraised)&&c.appraised!==true)}
 function valid(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
  if(!Array.isArray(c.riskUids)||c.riskUids.length>9||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
@@ -15,6 +16,8 @@ function valid(c,lookup){
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,63)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
  if((s.status==='lost')!==(s.hp===0)||s.status==='playing'&&s.emergencyAttempts>=3)return false;
  if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
+ if(s.appraisal!==undefined&&(s.appraisal!==1||!s.world))return false;
+ if(c.appraised!==undefined&&(c.appraised!==true||!c.settled||s.appraisal!==1||!Array.isArray(s.recovered)||!s.recovered.some(x=>x?.unappraised===true)))return false;
  if(s.specialEvents!==undefined&&(s.specialEvents!==1||!s.world||!s.events))return false;
  if(s.roomSearch!==undefined&&(s.roomSearch!==1||!s.world))return false;
  if(s.environment!==undefined){const e=s.environment;if(!e||!s.world||e.v!==1||e.kind!==Core.environmentStart(s.initialSeed).kind)return false;}
@@ -65,7 +68,7 @@ function valid(c,lookup){
   }
   if(sim.ally!==null&&!sim.actors.some(n=>n.id===sim.ally&&n.status==='active'&&n.interacted))return false;
  }
- function row(x){const it=x&&lookup(x.id);return !!it&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
+ function row(x){const it=x&&lookup(x.id);return !!it&&(x.unappraised===undefined||x.unappraised===true&&s.appraisal===1&&Core.appraisalRoll(s.initialSeed,x.tid)===x.q&&x.value===Math.max(0,Math.round(Number(it.base||0)*Core.QUALITY_FACTORS[x.q])))&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
  if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
@@ -73,12 +76,12 @@ function valid(c,lookup){
  if(!Array.isArray(s.recovered)||!Array.isArray(s.forfeited))return false;
  const want=s.loot.filter(x=>s.status==='escaped'||s.safe.includes(x.tid));
  const rest=s.loot.filter(x=>!want.some(y=>y.tid===x.tid));
- const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value);
+ const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value&&x.unappraised===b[i].unappraised);
  return same(s.recovered,want)&&same(s.forfeited,rest)&&(s.abandoned===undefined||Array.isArray(s.abandoned)&&s.abandoned.length<=80&&s.abandoned.every(row)&&unique(s.abandoned.map(x=>x.tid))&&s.abandoned.every(x=>!s.loot.some(y=>y.tid===x.tid)));
 }
-function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false){
- if(previous!=null&&!previous.settled)return null;
- return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC)};
+function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false,appraisal=false){
+ if(previous!=null&&(!previous.settled||pending(previous)))return null;
+ return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC,appraisal)};
 }
 function advance(c,rev,action,tid,catalog){
  if(!active(c)||c.settled||c.rev!==rev)return null;
@@ -86,9 +89,13 @@ function advance(c,rev,action,tid,catalog){
  if(!next)return null;
  const terminal=next.status!=='playing';
  const checkpoint={...c,rev:c.rev+1,run:next,settled:terminal};
- return {checkpoint,settlement:terminal?{reward:next.recovered.map(x=>({id:x.id,q:x.q})),lostUids:next.status==='lost'?c.riskUids.slice():[]}:null};
+ return {checkpoint,settlement:terminal?{reward:next.recovered.filter(x=>!x.unappraised).map(x=>({id:x.id,q:x.q})),lostUids:next.status==='lost'?c.riskUids.slice():[]}:null};
 }
-const api=Object.freeze({active,valid,begin,advance});
+function appraise(c,rev){
+ if(!pending(c)||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
+ return {checkpoint:{...c,rev:c.rev+1,appraised:true},reward:c.run.recovered.filter(x=>x.unappraised).map(x=>({id:x.id,q:x.q}))};
+}
+const api=Object.freeze({active,pending,valid,begin,advance,appraise});
 root.TreasureChoiceSession=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
