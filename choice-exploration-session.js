@@ -55,8 +55,8 @@ function valid(c,lookup){
   if(e.done.includes('jackpot')&&!e.jackpot)return false;
  }
  if(s.npcs!==undefined){
-  const sim=s.npcs;if(!sim||!s.world||!s.events||sim.v!==1||!integer(sim.seed,1,4294967295)||!integer(sim.tick,0,Math.floor((300-s.remaining)/20))||!Array.isArray(sim.actors))return false;
-  const original=Core.npcStart(s.initialSeed,Core.generateWorld(s.initialSeed)).actors;
+  const sim=s.npcs;if(!sim||!s.world||!s.events||![1,2].includes(sim.v)||!integer(sim.seed,1,4294967295)||!integer(sim.tick,0,Math.floor((300-s.remaining)/20))||!Array.isArray(sim.actors))return false;
+  const original=Core.npcStart(s.initialSeed,Core.generateWorld(s.initialSeed),sim.v===2).actors;
   if(sim.actors.length!==original.length)return false;
   for(let i=0;i<sim.actors.length;i++){
    const n=sim.actors[i],o=original[i];
@@ -76,9 +76,9 @@ function valid(c,lookup){
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value);
  return same(s.recovered,want)&&same(s.forfeited,rest)&&(s.abandoned===undefined||Array.isArray(s.abandoned)&&s.abandoned.length<=80&&s.abandoned.every(row)&&unique(s.abandoned.map(x=>x.tid))&&s.abandoned.every(x=>!s.loot.some(y=>y.tid===x.tid)));
 }
-function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false){
+function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false){
  if(previous!=null&&!previous.settled)return null;
- return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents)};
+ return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC)};
 }
 function advance(c,rev,action,tid,catalog){
  if(!active(c)||c.settled||c.rev!==rev)return null;
