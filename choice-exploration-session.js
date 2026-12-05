@@ -37,6 +37,7 @@ function valid(c,lookup){
   }
  }
  const g=s.gear;if(!g||!['search','stealth','fight','retreat'].every(k=>integer(g[k],-30,30))||!integer(g.capacity,6,30)||!integer(g.defense,0,20)||!Number.isFinite(g.carriedKg)||g.carriedKg<0||g.carriedKg>100)return false;
+ if(g.medical!==undefined&&!integer(g.medical,1,3))return false;
  if(g.fieldTool!==undefined&&(!Object.hasOwn(Core.FIELD_TOOLS,g.fieldTool)||!s.tactics||typeof s.tactics.toolUsed!=='boolean'||s.tactics.toolUsed&&s.turns===0))return false;
  if(g.fieldTool===undefined&&s.tactics?.toolUsed!==undefined)return false;
  if(g.extraTools!==undefined){
