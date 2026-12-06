@@ -16,6 +16,7 @@ function valid(c,lookup){
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,63)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
  if((s.status==='lost')!==(s.hp===0)||s.status==='playing'&&s.emergencyAttempts>=3)return false;
  if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
+ if(s.balance!==undefined&&(s.balance!==1||!s.world))return false;
  if(s.appraisal!==undefined&&(s.appraisal!==1||!s.world))return false;
  if(c.appraised!==undefined&&(c.appraised!==true||!c.settled||s.appraisal!==1||!Array.isArray(s.recovered)||!s.recovered.some(x=>x?.unappraised===true)))return false;
  if(s.specialEvents!==undefined&&(s.specialEvents!==1||!s.world||!s.events))return false;
@@ -79,9 +80,9 @@ function valid(c,lookup){
  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>row(x)&&x.tid===b[i].tid&&x.id===b[i].id&&x.q===b[i].q&&x.kg===b[i].kg&&x.value===b[i].value&&x.unappraised===b[i].unappraised);
  return same(s.recovered,want)&&same(s.forfeited,rest)&&(s.abandoned===undefined||Array.isArray(s.abandoned)&&s.abandoned.length<=80&&s.abandoned.every(row)&&unique(s.abandoned.map(x=>x.tid))&&s.abandoned.every(x=>!s.loot.some(y=>y.tid===x.tid)));
 }
-function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false,appraisal=false){
+function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearch=false,specialEvents=false,advancedNPC=false,appraisal=false,balance=false){
  if(previous!=null&&(!previous.settled||pending(previous)))return null;
- return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC,appraisal)};
+ return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC,appraisal,balance)};
 }
 function advance(c,rev,action,tid,catalog){
  if(!active(c)||c.settled||c.rev!==rev)return null;
