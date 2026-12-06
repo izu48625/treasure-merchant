@@ -5,16 +5,16 @@ function simulate(C,items,count=1000,offset=0){
  const tools=['ITM-00903','ITM-00011','ITM-00012'];
  const gear=C.buildGear({},tools.map((id,i)=>({slot:i?'extraTool':'tool',id,kg:byId.get(id).kg})));
  const gearCost=tools.reduce((n,id)=>n+byId.get(id).base,0);
- const policies=['random','shallow','deep','greedy','stealth','combat','adaptive','equipped'];
+ const policies=arguments[4]||['random','shallow','deep','greedy','stealth','combat','adaptive','equipped'];
  const summaries=[];
  for(const policy of policies){
   let wins=0,dead=0,unfinished=0,earn=0,loss=0,turns=0,elapsed=0,rare=0,mythic=0,peak=0,depthSum=0,protectedSum=0,hidden=0,netRows=[],actionCounts={},invalid=0;
   for(let i=1;i<=count;i++){
    const seed=Math.imul(i+offset,2654435761)>>>0;let botSeed=(seed^0x2d98c123)>>>0;
    const rand=()=>{botSeed^=botSeed<<13;botSeed^=botSeed>>>17;botSeed^=botSeed<<5;return (botSeed>>>0)/4294967296};
-   let s=C.start(seed,policy==='equipped'?gear:{},[],true,true,true,true,true),maxD=0;
+   let s=C.start(seed,policy==='equipped'?gear:{},[],true,true,true,true,true),maxD=0,visited=new Map();
    for(let guard=0;guard<90&&s.status==='playing';guard++){
-    const d=C.depth(s),loc=C.site(s),ret=C.preview(s,'retreat'),v=s.loot.reduce((sum,x)=>sum+C.estimate(x)[0],0),w=C.weight(s);
+    const d=C.depth(s),loc=C.site(s);visited.set(d+':'+s.world.positions[d],loc.stock);const ret=C.preview(s,'retreat'),v=s.loot.reduce((sum,x)=>sum+C.estimate(x)[0],0),w=C.weight(s);
     // Protect known or conservatively estimated valuable lightweight pieces.
     if(policy!=='random'&&s.safe.length<2){
      const x=s.loot.filter(x=>!s.safe.includes(x.tid)&&x.kg+s.loot.filter(y=>s.safe.includes(y.tid)).reduce((n,y)=>n+y.kg,0)<=2+1e-9).sort((a,b)=>C.estimate(b)[0]-C.estimate(a)[0])[0];
@@ -58,10 +58,11 @@ function simulate(C,items,count=1000,offset=0){
       else if(loc.stock>0&&ok('search')){
        action=policy==='stealth'&&ok('search:quiet')?'search:quiet':adaptive&&loc.stock>=2&&p('search:thorough')?.p>=85&&s.remaining>exitCost+50?'search:thorough':'search';
       }else if(d<target&&ok('deeper'))action='deeper';
-      else if(s.world.layers[d].some((r,j)=>j!==s.world.positions[d]&&r.stock>0)&&ok('move'))action='move';
+      else if(s.world.layers[d].some((r,j)=>j!==s.world.positions[d]&&(visited.get(d+':'+j)??1)>0)&&ok('move'))action='move';
       else action=exit;
      }
     }
+    if(policy==='equipped'&&action==='deeper'&&C.mapReady(s)){const routes=C.mapRoutes(s).filter(r=>r.allowed&&r.depth===d+1).sort((a,b)=>(b.stock||0)-(a.stock||0)||a.danger-b.danger);if(routes.length)action=routes[0].action;}
     if(!ok(action))action='retreat';
     actionCounts[action.split(':')[0]]=(actionCounts[action.split(':')[0]]||0)+1;
     const next=C.step(s,action,items);
