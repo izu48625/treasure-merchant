@@ -4265,8 +4265,8 @@ window.TreasureChoiceCatalogItem=choiceCatalogItem;
 function choiceCatalog(){return ITEMS.map(it=>choiceCatalogItem(it.id))}
 let choiceExtraUids=[];
 function choiceExtras(){
- const Core=window.TreasureChoiceCore,used=new Set(equippedUids()),primary=gearItem('tool')?.it.id,primaryAction=Core.FIELD_TOOLS[primary]?.action;
- const candidates=state.inv.filter(row=>!row.locked&&!used.has(row.uid)&&Object.hasOwn(Core.FIELD_TOOLS,row.id)&&Core.FIELD_TOOLS[row.id].action!==primaryAction);
+ const Core=window.TreasureChoiceCore,used=new Set(equippedUids()),tool=gearItem('tool'),primary=tool?.entry.replica?null:tool?.it.id,primaryAction=Core.FIELD_TOOLS[primary]?.action;
+ const candidates=state.inv.filter(row=>!row.locked&&!row.replica&&!used.has(row.uid)&&Object.hasOwn(Core.FIELD_TOOLS,row.id)&&Core.FIELD_TOOLS[row.id].action!==primaryAction);
  const chosen=[],actions=new Set();
  for(const uid of choiceExtraUids){const r=candidates.find(x=>x.uid===uid),a=r&&Core.FIELD_TOOLS[r.id].action;if(r&&!actions.has(a)&&chosen.length<2){chosen.push(r);actions.add(a)}}
  choiceExtraUids=chosen.map(r=>r.uid);
@@ -4278,9 +4278,10 @@ function choiceToggleExtra(uid){
  if(x.selected)choiceExtraUids=choiceExtraUids.filter(v=>v!==uid);else if(!x.disabled)choiceExtraUids.push(uid);
 }
 function choiceLoadout(){
- const entries=EQUIP_SLOTS.map(slot=>{const g=gearItem(slot);if(!g)return null;const p=pilotDefinition(g);return {slot,id:g.it.id,kg:weightTenths(g.it.id)/10,effect:p?.effect,style:p?.style}}).filter(Boolean);
+ const entries=EQUIP_SLOTS.map(slot=>{const g=gearItem(slot);if(!g)return null;const p=pilotDefinition(g);return {slot,id:g.it.id,kg:weightTenths(g.it.id)/10,effect:p?.effect,style:p?.style,replica:!!g.entry.replica}}).filter(Boolean);
  for(const uid of choiceExtras().selected){const row=state.inv.find(r=>r.uid===uid);entries.push({slot:'extraTool',id:row.id,kg:weightTenths(row.id)/10})}
- return window.TreasureChoiceCore.buildGear(gearStats(),entries);
+ const genuineEquip=Object.fromEntries(EQUIP_SLOTS.map(slot=>[slot,gearItem(slot)?.entry.replica?0:state.exploreEquip?.[slot]||0]));
+ return window.TreasureChoiceCore.buildReplicaGear(gearStats(),entries,gearStats(genuineEquip));
 }
 function choiceBegin(seed){
  const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
@@ -4315,7 +4316,7 @@ function choiceAppraise(rev){
  state.choiceRun=result.checkpoint;saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点'+(EQUIP_SLOTS.some(slot=>gearItem(slot)?.entry.replica)?' ／ 複製品あり：増分性能60%、対装甲・専用道具の固有効果なし':'')+' ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){

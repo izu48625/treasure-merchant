@@ -89,13 +89,15 @@ function arcadeOdds(amount,base,cap){
  const n=amount*9000n/value,ceiling=BigInt(cap||9000);
  return Number(n>ceiling?ceiling:n);
 }
+// New draws exclude exploration-exclusive items. Legacy/sealed payouts remain untouched.
+function arcadeNewPool(){return ITEMS.filter(x=>!x.v2Only)}
 function arcadeOptions(id){
- return ITEMS.slice().sort((a,b)=>b.base-a.base).map(x=>'<option value="'+esc(x.id)+'"'+(id===x.id?' selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · '+x.base.toLocaleString('ja-JP')+'G</option>').join('');
+ return arcadeNewPool().sort((a,b)=>b.base-a.base).map(x=>'<option value="'+esc(x.id)+'"'+(id===x.id?' selected':'')+'>'+esc(x.name)+' · '+x.rarity+' · '+x.base.toLocaleString('ja-JP')+'G</option>').join('');
 }
 function arcadeItemPrize(bet){
- // The 0.5% / 0.8% prize branch is additionally weighted by the existing item catalogue.
- const pool=ITEMS.filter(x=>BigInt(x.base)<=bet*5n&&BigInt(x.base)>=bet/5n);
- const fall=pool.length?pool:ITEMS.filter(x=>BigInt(x.base)<=bet*5n);
+ // The 0.5% / 0.8% prize branch is additionally weighted by the eligible catalogue.
+ const eligible=arcadeNewPool(),pool=eligible.filter(x=>BigInt(x.base)<=bet*5n&&BigInt(x.base)>=bet/5n);
+ const fall=pool.length?pool:eligible.filter(x=>BigInt(x.base)<=bet*5n);
  return fall.length?fall[arcadeRand(fall.length)]:null;
 }
 function arcadePrize(kind,bet,mult,slot){
@@ -125,7 +127,7 @@ function arcadeChallenge(){
  if(!storageReady)return;
  const it=item(arcadeTarget);
  const stake=arcadeStake(arcadeGroups());
- if(!it||!stake.count)return toast('目標の財宝と投入アイテムを選択してください');
+ if(!it||it.v2Only||!stake.count)return toast('獲得可能な目標財宝と投入アイテムを選択してください');
  const chance=arcadeOdds(stake.amount,it.base,9000);
  if(!chance)return toast('成功確率0.01%以上になるまで投入品を増やしてください');
  if(!confirm('財宝大勝負\n目標：'+it.name+'\n投入数：'+stake.count.toLocaleString('ja-JP')+'点\n基本金額合計：'+short(stake.amount)+'\n成功確率：'+(chance/100).toFixed(2)+'%\n\n成功・失敗のどちらも投入品は完全に消滅します。図鑑の発見履歴だけ残ります。実行しますか？'))return;
@@ -319,7 +321,8 @@ function arcadeTargetBox(it){
  return '<div class="arcade-target-box">'+img(it)+'<div><strong>'+esc(it.name)+' '+badge(it.rarity)+'</strong><div class="small">基本金額：'+short(BigInt(it.base))+'</div><div class="tiny">獲得時の品質は抽選</div></div></div>';
 }
 function arcadeChallengeView(){
- const target=item(arcadeTarget)||ITEMS.find(x=>x.rarity==='SSR')||ITEMS[0];
+ const selectedTarget=item(arcadeTarget),eligible=arcadeNewPool();
+ const target=selectedTarget&&!selectedTarget.v2Only?selectedTarget:eligible.find(x=>x.rarity==='SSR')||eligible[0];
  arcadeTarget=target.id;
  const groups=arcadeGroups(),stake=arcadeStake(groups),chance=arcadeOdds(stake.amount,target.base,9000);
  const filtered=groups.filter(g=>arcadeRarity==='all'||g.it.rarity===arcadeRarity);
