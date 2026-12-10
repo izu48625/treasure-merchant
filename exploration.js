@@ -4259,8 +4259,10 @@ function challengeCampaignBoss(stage){
  saveWithCommit(()=>render());
 }
 let choicePreview=null,choicePreviewOpen=false;
-function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,item)||window.TreasureChoiceSession.active(c)||window.TreasureChoiceSession.pending(c))}
-function choiceCatalog(){return ITEMS.map(it=>({id:it.id,name:it.name,rarity:it.rarity,group:it.group,base:it.base,kg:weightTenths(it.id)/10}))}
+function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.TreasureChoiceSession?.valid(c,choiceCatalogItem)||window.TreasureChoiceSession.active(c)||window.TreasureChoiceSession.pending(c))}
+function choiceCatalogItem(id){const it=item(id);return it?{id:it.id,name:it.name,rarity:it.rarity,group:it.group,base:it.base,kg:weightTenths(it.id)/10}:undefined}
+window.TreasureChoiceCatalogItem=choiceCatalogItem;
+function choiceCatalog(){return ITEMS.map(it=>choiceCatalogItem(it.id))}
 let choiceExtraUids=[];
 function choiceExtras(){
  const Core=window.TreasureChoiceCore,used=new Set(equippedUids()),primary=gearItem('tool')?.it.id,primaryAction=Core.FIELD_TOOLS[primary]?.action;
@@ -4286,14 +4288,15 @@ function choiceBegin(seed){
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
  const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true,true,3);
- if(!c||!S.valid(c,item))return;
+ if(!c)return;c.catalogVersion=1;
+ if(!S.valid(c,choiceCatalogItem))return;
  state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
 }
 function choiceAdvance(rev,action,tid){
  const S=window.TreasureChoiceSession,c=state.choiceRun;
- if(!S||!storageReady||actionPersisting||!S.valid(c,item)||!S.active(c)||state.exploreRun?.status==='playing'||run?.status==='playing')return;
+ if(!S||!storageReady||actionPersisting||!S.valid(c,choiceCatalogItem)||!S.active(c)||state.exploreRun?.status==='playing'||run?.status==='playing')return;
  if(c.riskUids.some(uid=>!state.inv.some(x=>x.uid===uid)))return;
- const next=S.advance(c,rev,action,tid,choiceCatalog());if(!next||!S.valid(next.checkpoint,item))return;
+ const next=S.advance(c,rev,action,tid,choiceCatalog());if(!next||!S.valid(next.checkpoint,choiceCatalogItem))return;
  const result=next.settlement;
  if(result){
   const lost=new Set(result.lostUids);
@@ -4306,13 +4309,13 @@ function choiceAdvance(rev,action,tid){
 }
 function choiceAppraise(rev){
  const S=window.TreasureChoiceSession,c=state.choiceRun;
- if(!S||!storageReady||actionPersisting||!S.valid(c,item)||!S.pending(c))return;
- const result=S.appraise(c,rev);if(!result||!S.valid(result.checkpoint,item))return;
+ if(!S||!storageReady||actionPersisting||!S.valid(c,choiceCatalogItem)||!S.pending(c))return;
+ const result=S.appraise(c,rev);if(!result||!S.valid(result.checkpoint,choiceCatalogItem))return;
  for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
  state.choiceRun=result.checkpoint;saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,item,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点 ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){
@@ -4384,7 +4387,7 @@ window.explorationAction=button=>{
  if(type?.startsWith('choice-')){
   if(!choicePreviewOpen||!choicePreview)return;
   if(type==='choice-recover'){
-   const candidate=window.TreasureChoiceSession?.recoveryPlan(state,item);
+   const candidate=window.TreasureChoiceSession?.recoveryPlan(state,choiceCatalogItem);
    if(!candidate||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
    if(!window.confirm||!window.confirm('異常な探索記録だけを破棄します。今回の未精算報酬と探索情報は失われます。現金・所持品・図鑑は維持し、復旧前にバックアップを出力します。実行しますか？'))return;
    void replaceGameState(candidate,'choice-recovery');return;
