@@ -82,7 +82,12 @@ function roomClue(s){
  if(r.danger===2)return '警備の気配がする。'+(roomProfile(s)?.[1]||'');
  return roomProfile(s)?.[1]||'';
 }
-function roomItemWeight(profile,item){return profile&&(profile[0]==='地図'?/^ITM-0090[1-5]$/.test(item.id):item.group===profile[0])?4:1}
+function roomItemWeight(profile,item,routeDepth=null){
+ const regional=profile&&(profile[0]==='地図'?/^ITM-0090[1-5]$/.test(item.id):item.group===profile[0])?4:1;
+ // Early-floor utility finds: change only within-band weights, never the rarity roll.
+ const utility=routeDepth===0&&legacyBand[item.rarity]<=3&&Object.hasOwn(FIELD_TOOLS,item.id)?2:1;
+ return Math.max(regional,utility);
+}
 const SEARCH_MODES=Object.freeze({
  quick:Object.freeze({name:'素早く探す',cost:8,delta:-28,fatigue:4,successAlert:6,partialAlert:15,risk:1.15,text:'短時間・発見率低め。成功時は1点。'}),
  thorough:Object.freeze({name:'徹底的に探す',cost:30,delta:12,fatigue:11,successAlert:7,partialAlert:16,risk:1.2,text:'時間と疲労を消費。成功以上なら最大2点。'}),
@@ -471,12 +476,18 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(balance?{balance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(balance?{balance:1}:{}),...(balance===2?{routeBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
  const great=Math.floor(p*.13),success=Math.floor(p*.64),partial=p-great-success,fail=Math.floor((100-p)*.78);
  return [great,success,partial,fail,100-p-fail];
+}
+// Search at least one room on this floor (even a failed attempt), or read a usable map.
+// Direct descent remains possible; it costs additional alert and fatigue rather than a gate.
+function descentRisk(s){
+ const d=depth(s),prepared=mapReady(s)||!!s.world?.layers[d]?.some(r=>r.searches>0);
+ return {prepared,alert:4+(s.routeBalance===1&&!prepared?[6,9,12,12][d]:0),fatigue:6+(s.routeBalance===1&&!prepared?[2,3,4,4][d]:0)};
 }
 function preview(s,action){
  if(!s||s.status!=='playing'||typeof action!=='string')return null;
@@ -508,7 +519,7 @@ function preview(s,action){
  if(['move','deeper','back'].includes(action)){
   const cost=action==='deeper'?(s.balance===1?[15,18,22,22][d]:15):10;
   const allowed=!!s.world&&!s.enemy&&s.remaining>=cost&&(action==='move'?s.world.layers[d].length>1:action==='deeper'?d<3:d>0);
-  return {action,allowed,cost,p:100,odds:[0,100,0,0,0],modifiers:{},emergency:s.remaining===0};
+  return {action,allowed,cost,p:100,odds:[0,100,0,0,0],modifiers:{},emergency:s.remaining===0,...(s.routeBalance===1&&action==='deeper'?{descent:descentRisk(s)}:{})};
  }
  if(action==='observe'||action==='rest'){
   const cost=action==='observe'?10:25;
@@ -519,9 +530,10 @@ function preview(s,action){
  }
  const route=action==='escape-exit'||action==='escape-secret';
  if(route){
-  const flag=action==='escape-exit'?'exit':'secret',cost=action==='escape-exit'?15:10;
+  const flag=action==='escape-exit'?'exit':'secret',cost=(flag==='exit'?15:10)+(s.routeBalance===1?d*(flag==='exit'?5:2):0);
   const allowed=!!s.events&&s.events.flags.includes(flag)&&!s.enemy&&s.remaining>=cost&&(flag==='secret'||s.alert<75||s.events.flags.includes('panelOff'));
   const modifiers={装備:s.gear.retreat,疲労:-Math.floor(s.fatigue*.12),重量:-Math.floor(Math.max(0,weight(s)/s.gear.capacity-.7)*10),警戒:-Math.floor(s.alert*.08)};
+  if(s.routeBalance===1)modifiers.帰路難度=-d*(flag==='exit'?3:2);
   if(environmentMod(s,action))modifiers.環境=environmentMod(s,action);
  const p=clamp((flag==='secret'?96:90)+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
   return {action,allowed,cost,p,odds:distribution(p),modifiers,emergency:false};
@@ -547,8 +559,9 @@ function reward(s,catalog,bonus=0,table,profile=null){
  const band=clamp(chooseBand(s,table)+bonus,0,5);
  const pool=catalog.filter(x=>legacyBand[x.rarity]===band);
  if(!pool.length)return null;
- let roll=rng(s)*pool.reduce((n,x)=>n+roomItemWeight(profile,x),0),it=pool[pool.length-1];
- for(const x of pool){roll-=roomItemWeight(profile,x);if(roll<0){it=x;break}}
+ const itemWeight=x=>roomItemWeight(profile,x,s.routeBalance===1&&profile?depth(s):null);
+ let roll=rng(s)*pool.reduce((n,x)=>n+itemWeight(x),0),it=pool[pool.length-1];
+ for(const x of pool){roll-=itemWeight(x);if(roll<0){it=x;break}}
  const ordinary=rng(s)<.7?1:2,tid=s.nextTid++,hidden=s.appraisal===1?appraisalRoll(s.initialSeed,tid):null,q=hidden===null?ordinary:hidden;
  const row={tid,id:it.id,q,name:it.name,rarity:it.rarity,band:CFG.bands[band],kg:Math.max(.1,Number(it.kg)||1),value:Math.max(0,Math.round(Number(it.base||0)*QUALITY_FACTORS[q])),...(hidden!==null?{unappraised:true}:{})};
  s.loot.push(row);return row;
@@ -569,11 +582,11 @@ function step(source,action,catalog=[]){
   log(s,'地図の近道：'+DEPTH[t.depth].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
  }
  if(['move','deeper','back'].includes(action)){
-  const old=depth(s);s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(action==='deeper'?6:3),0,100);
+  const old=depth(s);s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(action==='deeper'?(p.descent?.fatigue??6):3),0,100);
   if(action==='move')s.world.positions[old]=(s.world.positions[old]+1)%s.world.layers[old].length;
   else s.world.depth+=action==='deeper'?1:-1;
-  if(action==='deeper')s.alert=clamp(s.alert+4,0,100);
-  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
+  if(action==='deeper')s.alert=clamp(s.alert+(p.descent?.alert??4),0,100);
+  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(p.descent&&!p.descent.prepared?'／未調査の経路で警戒・疲労が増加':'')+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
  }
  const roll=rng(s)*100;let cursor=0,outcome=4;
  for(let i=0;i<p.odds.length;i++){cursor+=p.odds[i];if(roll<cursor){outcome=i;break}}
