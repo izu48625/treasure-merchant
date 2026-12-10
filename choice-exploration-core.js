@@ -97,6 +97,18 @@ function searchOptions(s){return s.roomSearch&&s.status==='playing'?Object.entri
 function depth(s){return s.world?.depth??0}
 function site(s){return s.world?.layers[depth(s)][s.world.positions[depth(s)]]||null}
 function weight(s){return Math.round(s.loot.reduce((n,x)=>n+x.kg,s.gear?.carriedKg||0)*10)/10}
+// Thresholds use total carried weight, including equipment and protected loot.
+function cargoState(s){
+ const ratio=weight(s)/s.gear.capacity,level=ratio<=.7?0:ratio<=1?1:ratio<=1.3?2:ratio<1.5?3:4;
+ const enabled=s.cargoBalance===1;
+ return {ratio,level,name:['軽量','通常','重量超過','重度超過','積載限界'][level],moveTime:enabled?[0,0,3,6,10][level]:0,moveFatigue:enabled?[0,0,2,4,6][level]:0,stealthPenalty:enabled?[0,0,3,8,15][level]:0,returnTime:enabled?[0,0,5,12,20][level]:0,returnPenalty:enabled?[0,0,3,8,15][level]:0};
+}
+// A single discovery may cross the threshold: never filter the rarity/weight of a jackpot.
+function canAcquire(s){return s.cargoBalance!==1||cargoState(s).level<4&&s.loot.length<80&&s.nextTid<100}
+function takeNpcLoot(s,n){
+ if(s.cargoBalance!==1){const count=n.loot.length;for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];return count}
+ let count=0;while(n.loot.length&&canAcquire(s)){s.loot.push({...n.loot.shift(),tid:s.nextTid++});count++}return count;
+}
 function value(s){return s.loot.reduce((n,x)=>n+x.value,0)}
 // Independent stream: appraisal does not change rarity or the action RNG.
 const QUALITY_FACTORS=Object.freeze([.7,1,1.6,2.8]);
@@ -349,7 +361,7 @@ function eventEligible(s,e){
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
  const e=EVENTS.find(x=>x.id===parts[1])||SPECIAL_EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
- const allowed=eventEligible(s,e)&&(!c.tool||toolIds(s.gear).includes(c.tool))&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
+ const allowed=eventEligible(s,e)&&(canAcquire(s)||![c.win,c.partial,c.fail].some(x=>x?.reward>0))&&(!c.tool||toolIds(s.gear).includes(c.tool))&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
  const modifiers=c.base===100?{}:{装備:s.gear[c.stat]||0,警戒:-Math.floor(s.alert*.12),疲労:-Math.floor(s.fatigue*.1),知識:c.bonusFlag&&s.events.flags.includes(c.bonusFlag)?15:0};
  const p=c.base===100?100:clamp(c.base+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
  return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
@@ -379,7 +391,7 @@ function npcBodies(s){return s.npcs?.v===2?(s.npcs.actors||[]).filter(n=>n.statu
 function npcPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='npc')return null;
  const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack','recover'].includes(kind))return null;
- if(kind==='recover'){if(s.npcs.v!==2)return null;return {action,allowed:npcBodies(s).includes(n)&&!s.enemy&&s.remaining>=10&&s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100,cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false}}
+ if(kind==='recover'){if(s.npcs.v!==2)return null;return {action,allowed:npcBodies(s).includes(n)&&!s.enemy&&s.remaining>=10&&(s.cargoBalance===1?canAcquire(s):s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100),cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false}}
  const cost=kind==='attack'?20:10,eligible=npcHere(s).includes(n)&&!n.interacted&&!s.enemy&&s.remaining>=cost;
  const payment=s.loot.filter(x=>!x.unappraised&&!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
  const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
@@ -490,7 +502,7 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(balance?{balance:1}:{}),...(balance===2||balance===3?{routeBalance:1}:{}),...(balance===3?{gearBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(balance?{balance:1}:{}),...([2,3,4].includes(balance)?{routeBalance:1}:{}),...([3,4].includes(balance)?{gearBalance:1}:{}),...(balance===4?{cargoBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -522,20 +534,20 @@ function preview(s,action){
   const id=action.slice(7),m=Object.hasOwn(SEARCH_MODES,id)?SEARCH_MODES[id]:null;if(!m||!s.roomSearch)return null;
   const normal=preview(s,'search'),modifiers={...normal.modifiers,探索方法:m.delta};
   const p=clamp(CFG.base.search+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
-  return {...normal,action,allowed:!s.enemy&&s.remaining>=m.cost&&!!site(s)&&site(s).stock>0,cost:m.cost,p,odds:distribution(p),modifiers,searchMode:m};
+  return {...normal,action,allowed:!s.enemy&&s.remaining>=m.cost&&canAcquire(s)&&!!site(s)&&site(s).stock>0,cost:m.cost,p,odds:distribution(p),modifiers,searchMode:m};
  }
  if(action.startsWith('map:')){
   const m=/^map:([0-3]):([0-2])$/.exec(action);if(!m||!mapReady(s))return null;
   const targetDepth=Number(m[1]),targetRoom=Number(m[2]),d=depth(s),r=s.world.layers[targetDepth]?.[targetRoom];
   const tier=mapTier(s),costs=[[10,15,10],[10,15,10],[7,10,8],[6,9,7],[5,8,6]][tier];
-  const cost=costs[targetDepth>d?1:targetDepth<d?2:0];
+  const cost=costs[targetDepth>d?1:targetDepth<d?2:0]+cargoState(s).moveTime;
   const allowed=!!r&&!s.enemy&&s.remaining>=cost&&Math.abs(targetDepth-d)<=1&&(targetDepth!==d||targetRoom!==s.world.positions[d]);
   return {action,allowed,cost,p:100,odds:[0,100,0,0,0],modifiers:{},emergency:false,mapTarget:{depth:targetDepth,room:targetRoom}};
  }
  if(action.startsWith('tool:')){
   const id=toolIds(s.gear).find(x=>action==='tool:'+FIELD_TOOLS[x].action),t=FIELD_TOOLS[id];if(!t||!s.tactics)return null;
   const cost=t.action==='light-search'?20:10;
-  const allowed=!s.enemy&&s.remaining>=cost&&!toolUsed(s,id)&&(t.action==='light-search'?!!site(s)&&site(s).stock>0:t.action==='map-route'?!!s.events&&!!s.world:!!s.world);
+  const allowed=!s.enemy&&s.remaining>=cost&&!toolUsed(s,id)&&(t.action==='light-search'?canAcquire(s)&&!!site(s)&&site(s).stock>0:t.action==='map-route'?!!s.events&&!!s.world:!!s.world);
   const p=t.action==='light-search'?clamp(90+s.gear.search-Math.floor(s.fatigue*.1)-Math.floor(s.alert*.1),5,98):100;
   return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:{},emergency:false,tool:t,toolId:id};
  }
@@ -544,7 +556,7 @@ function preview(s,action){
  if(!['search','stealth','fight','retreat','move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(action))return null;
  const d=depth(s),loc=site(s),profile=DEPTH[d];
  if(['move','deeper','back'].includes(action)){
-  const cost=action==='deeper'?(s.balance===1?[15,18,22,22][d]:15):10;
+  const cost=(action==='deeper'?(s.balance===1?[15,18,22,22][d]:15):10)+cargoState(s).moveTime;
   const allowed=!!s.world&&!s.enemy&&s.remaining>=cost&&(action==='move'?s.world.layers[d].length>1:action==='deeper'?d<3:d>0);
   return {action,allowed,cost,p:100,odds:[0,100,0,0,0],modifiers:{},emergency:s.remaining===0,...(s.routeBalance===1&&action==='deeper'?{descent:descentRisk(s)}:{})};
  }
@@ -557,17 +569,18 @@ function preview(s,action){
  }
  const route=action==='escape-exit'||action==='escape-secret';
  if(route){
-  const flag=action==='escape-exit'?'exit':'secret',cost=(flag==='exit'?15:10)+(s.routeBalance===1?d*(flag==='exit'?5:2):0);
+  const flag=action==='escape-exit'?'exit':'secret',cost=(flag==='exit'?15:10)+(s.routeBalance===1?d*(flag==='exit'?5:2):0)+cargoState(s).returnTime;
   const allowed=!!s.events&&s.events.flags.includes(flag)&&!s.enemy&&s.remaining>=cost&&(flag==='secret'||s.alert<75||s.events.flags.includes('panelOff'));
   const modifiers={装備:s.gear.retreat,疲労:-Math.floor(s.fatigue*.12),重量:-Math.floor(Math.max(0,weight(s)/s.gear.capacity-.7)*10),警戒:-Math.floor(s.alert*.08)};
+  if(cargoState(s).returnPenalty)modifiers.積載超過=-cargoState(s).returnPenalty;
   if(s.routeBalance===1&&d>0)modifiers.帰路難度=-d*(flag==='exit'?3:2);
   if(environmentMod(s,action))modifiers.環境=environmentMod(s,action);
  const p=clamp((flag==='secret'?96:90)+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
   return {action,allowed,cost,p,odds:distribution(p),modifiers,emergency:false};
  }
  const load=weight(s),over=Math.max(0,load-s.gear.capacity),heavy=Math.max(0,load/s.gear.capacity-.7);
- const emergency=s.remaining===0,enemy=s.enemy,allowed=action==='retreat'||!emergency&&(action==='stealth'||action==='search'&&!enemy&&(!loc||loc.stock>0)||action==='fight'&&!!enemy);
- const cost=action==='retreat'?(emergency?5:Math.min(60,20+d*12+Math.ceil(over*3+heavy*15+s.alert*.15+(enemy?10:0)))):CFG.costs[action];
+ const emergency=s.remaining===0,enemy=s.enemy,allowed=action==='retreat'||!emergency&&(action==='stealth'||action==='search'&&!enemy&&canAcquire(s)&&(!loc||loc.stock>0)||action==='fight'&&!!enemy);
+ const cost=action==='retreat'?(emergency?5:Math.min(60,20+d*12+Math.ceil(over*3+heavy*15+s.alert*.15+(enemy?10:0)))+cargoState(s).returnTime):CFG.costs[action];
  const modifiers={装備:s.gear[action],負傷:-Math.floor((100-s.hp)*.10),疲労:-Math.floor(s.fatigue*(action==='fight'?.22:.17)),
   警戒:-Math.floor(s.alert*(action==='search'?.18:action==='fight'?.08:.23)),
   重量:-Math.floor(heavy*(action==='stealth'?19:action==='retreat'?12:5)),敵:enemy?(action==='fight'?-enemy.penalty:action==='retreat'?-10:-5):0,
@@ -575,6 +588,8 @@ function preview(s,action){
   弱点:action==='fight'?(s.tactics?.observed||0):0,対重装:action==='fight'&&enemy?.kind==='重装型'?(s.gear.armorBonus||0):0,
   深度:-profile.penalty,地点:action==='search'&&loc?-loc.danger*4:0,
   時間:action==='retreat'&&(emergency||cost>s.remaining)?-12:0};
+ if(action==='stealth'&&cargoState(s).stealthPenalty)modifiers.積載超過=-cargoState(s).stealthPenalty;
+ if(action==='retreat'&&cargoState(s).returnPenalty&&!emergency)modifiers.積載超過=-cargoState(s).returnPenalty;
  if(action==='stealth'&&armorPenalty(s))modifiers.重装=-armorPenalty(s);
  if(s.balance===1){if(action==='retreat')modifiers.帰路難度=-[0,0,2,6][d];if(action==='fight')modifiers.戦闘調整=16;}
  if(environmentMod(s,action))modifiers.環境=environmentMod(s,action);
@@ -584,6 +599,7 @@ function preview(s,action){
 }
 function chooseBand(s,table){let v=rng(s)*1000;const w=EVENT_TABLES[table]||DEPTH[depth(s)].weights;for(let i=0;i<w.length;i++){v-=w[i];if(v<0)return i}return 0}
 function reward(s,catalog,bonus=0,table,profile=null){
+ if(!canAcquire(s))return null;
  const band=clamp(chooseBand(s,table)+bonus,0,5);
  const pool=catalog.filter(x=>legacyBand[x.rarity]===band);
  if(!pool.length)return null;
@@ -606,11 +622,11 @@ function step(source,action,catalog=[]){
  const p=preview(source,action);if(!p?.allowed)return null;
  const s=JSON.parse(JSON.stringify(source));
  if(p.mapTarget){
-  const old=depth(s),t=p.mapTarget;s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(t.depth>old?6:3),0,100);s.world.depth=t.depth;s.world.positions[t.depth]=t.room;if(t.depth>old)s.alert=clamp(s.alert+(mapTier(s)>=2?2:4),0,100);
+  const old=depth(s),t=p.mapTarget;s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(t.depth>old?6:3)+cargoState(s).moveFatigue,0,100);s.world.depth=t.depth;s.world.positions[t.depth]=t.room;if(t.depth>old)s.alert=clamp(s.alert+(mapTier(s)>=2?2:4),0,100);
   log(s,'地図の近道：'+DEPTH[t.depth].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
  }
  if(['move','deeper','back'].includes(action)){
-  const old=depth(s);s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(action==='deeper'?(p.descent?.fatigue??6):3),0,100);
+  const old=depth(s);s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(action==='deeper'?(p.descent?.fatigue??6):3)+cargoState(s).moveFatigue,0,100);
   if(action==='move')s.world.positions[old]=(s.world.positions[old]+1)%s.world.layers[old].length;
   else s.world.depth+=action==='deeper'?1:-1;
   if(action==='deeper')s.alert=clamp(s.alert+(p.descent?.alert??4),0,100);
@@ -628,7 +644,7 @@ function step(source,action,catalog=[]){
  }else if(p.npc){
   const n=s.npcs.actors.find(x=>x.id===p.npc.id);n.interacted=true;
   if(p.kind==='recover'){
-   for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];msg='倒れた探索者の残した財宝を回収した';
+   const count=takeNpcLoot(s,n);msg='倒れた探索者の財宝を'+count+'点回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':'');
   }else if(p.kind==='trade'||p.kind==='ally'){
    if(outcome<=2){
     const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];delete paid.tid;n.loot.push(paid);
@@ -639,7 +655,7 @@ function step(source,action,catalog=[]){
    s.alert+=20;s.fatigue+=12;
    if(outcome<=2){
     if(outcome>0)hurt(s,outcome===1?8:20);
-    if(s.hp>0){n.hp=0;n.status='dead';for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者を倒し所持財宝と情報を回収'}
+    if(s.hp>0){n.hp=0;n.status='dead';const count=takeNpcLoot(s,n);if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者を倒し財宝'+count+'点と情報を回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':'')}
     else msg='探索者との戦闘で死亡'
    }else{hurt(s,outcome===3?25:40);n.hp=Math.max(1,n.hp-15);msg='探索者との戦闘に失敗・負傷'}
   }
@@ -655,7 +671,7 @@ function step(source,action,catalog=[]){
    const found=[];
    if(s.hp>0)for(let i=0;i<(effect.reward||0);i++){const item=reward(s,catalog,0,effect.table);if(item)found.push(treasureName(item))}
    if(effect.enemy&&s.hp>0)encounter(s);
-   msg=effect.msg+(found.length?'：'+found.join('・'):'');
+   msg=effect.msg+(found.length?'：'+found.join('・'):'')+(s.cargoBalance===1&&found.length<(effect.reward||0)&&!canAcquire(s)?'／積載限界で残りを回収できなかった':'');
   }else msg='何も得られなかった';
   s.fatigue+=3;
  }else if(action==='observe'){
@@ -672,18 +688,18 @@ function step(source,action,catalog=[]){
    const a=reward(s,catalog,0,undefined,profile);if(loc&&a)loc.stock--;
    const double=action==='search:thorough'?outcome<=1:action==='search:quick'?false:outcome===0;
    const b=double&&(!loc||loc.stock>0)?reward(s,catalog,0,undefined,profile):null;if(loc&&b)loc.stock--;
-   msg=[a,b].filter(Boolean).map(x=>treasureName(x)).join('・')||'財宝なし';s.alert+=outcome===2?(m?.partialAlert??12):(m?.successAlert??3);
+   msg=[a,b].filter(Boolean).map(x=>treasureName(x)).join('・')||'財宝なし';if(s.cargoBalance===1&&double&&!b&&!canAcquire(s)&&(!loc||loc.stock>0))msg+='／残りは積載限界で未回収';s.alert+=outcome===2?(m?.partialAlert??12):(m?.successAlert??3);
   }else {s.alert+=outcome===4?20:10;if(outcome===4){hurt(s,13);msg='罠で負傷'}else{encounter(s);msg='敵に遭遇'}}
   if(!s.enemy&&s.hp>0&&rng(s)<encounterRisk(s)*(m?.risk??1))encounter(s);
   if(m)msg=m.name+'：'+msg;
  }else if(action==='stealth'||p.gearTactic?.base==='stealth'){
-  s.fatigue+=4;
+  s.fatigue+=4+cargoState(s).moveFatigue;
   if(outcome<=2){s.alert-=(outcome===0?24:outcome===1?16:8)+(p.gearTactic?6:0);s.enemy=null;if(s.tactics)s.tactics.observed=0;msg='警戒を低下、敵を回避'}
   else{s.alert+=outcome===4?20:12;encounter(s);if(outcome===4)hurt(s,12);msg='発見された'}
  }else if(action==='fight'||p.gearTactic?.base==='fight'){
   if(p.gearTactic)s.alert+=10;
   s.fatigue+=s.balance===1?8:12;s.alert+=(s.balance===1?(outcome===0?5:10):(outcome===0?12:20))+(s.gear.noise||0);if(s.npcs)s.npcs.ally=null;if(s.tactics)s.tactics.observed=0;
-  if(outcome<=2){if(outcome>0)hurt(s,s.balance===1?(outcome===1?3:12):(outcome===1?8:24));if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog,0,s.balance===1?'guard'+depth(s):undefined):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+treasureName(a):'')}else msg='相討ちで死亡・戦利品なし'}
+  if(outcome<=2){if(outcome>0)hurt(s,s.balance===1?(outcome===1?3:12):(outcome===1?8:24));if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog,0,s.balance===1?'guard'+depth(s):undefined):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+treasureName(a):s.cargoBalance===1&&!canAcquire(s)?'／積載限界で戦利品未回収':'')}else msg='相討ちで死亡・戦利品なし'}
   else{hurt(s,s.balance===1?(outcome===3?16:30):(outcome===3?26:45));msg='負傷・敵は残存'}
  }else{
   s.fatigue+=4;
@@ -713,7 +729,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
