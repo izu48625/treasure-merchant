@@ -4288,7 +4288,7 @@ function choiceBegin(seed){
  const risk=[...equippedUids(),...choiceExtras().selected];if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
- const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true,true,3);
+ const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true,true,4);
  if(!c)return;c.catalogVersion=1;
  if(!S.valid(c,choiceCatalogItem))return;
  state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
