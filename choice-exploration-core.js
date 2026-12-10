@@ -476,7 +476,7 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(balance?{balance:1}:{}),...(balance===2?{routeBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(balance?{balance:1}:{}),...(balance===2||balance===3?{routeBalance:1}:{}),...(balance===3?{gearBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -489,8 +489,21 @@ function descentRisk(s){
  const d=depth(s),prepared=mapReady(s)||!!s.world?.layers[d]?.some(r=>r.searches>0);
  return {prepared,alert:4+(s.routeBalance===1&&!prepared?[6,9,12,12][d]:0),fatigue:6+(s.routeBalance===1&&!prepared?[2,3,4,4][d]:0)};
 }
+function armorPenalty(s){return s.gearBalance===1?Math.max(0,s.gear.defense-8):0}
+function damage(s,n){return Math.max(1,s.gearBalance===1?Math.ceil(n*(100-s.gear.defense*2.5)/100):n-s.gear.defense)}
+const GEAR_TACTICS=Object.freeze({
+ 'gear:breach':Object.freeze({base:'fight',cost:25,bonus:12,title:'装甲の弱点を狙う',hint:'対装甲武器限定／成功率＋12pt（上限98%）・警戒＋10'}),
+ 'gear:quiet':Object.freeze({base:'stealth',cost:18,bonus:15,title:'慎重に気配を消す',hint:'隠密性能10以上・軽装限定／成功率＋15pt（上限98%）・成功時さらに警戒−6'})
+});
+function gearOptions(s){return Object.keys(GEAR_TACTICS).map(a=>preview(s,a)).filter(p=>p?.allowed)}
 function preview(s,action){
  if(!s||s.status!=='playing'||typeof action!=='string')return null;
+ if(action.startsWith('gear:')){
+  const t=GEAR_TACTICS[action];if(s.gearBalance!==1||!Object.hasOwn(GEAR_TACTICS,action))return null;
+  const base=preview(s,t.base),eligible=action==='gear:breach'?s.enemy?.kind==='重装型'&&s.gear.armorBonus>=10:!!s.enemy&&s.gear.stealth>=10&&s.gear.defense<=8;
+  const modifiers={...base.modifiers,装備戦術:t.bonus},p=clamp(CFG.base[t.base]+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
+  return {...base,action,allowed:base.allowed&&eligible&&s.remaining>=t.cost,cost:t.cost,p,odds:distribution(p),modifiers,gearTactic:t};
+ }
  if(action.startsWith('search:')){
   const id=action.slice(7),m=Object.hasOwn(SEARCH_MODES,id)?SEARCH_MODES[id]:null;if(!m||!s.roomSearch)return null;
   const normal=preview(s,'search'),modifiers={...normal.modifiers,探索方法:m.delta};
@@ -548,6 +561,7 @@ function preview(s,action){
   弱点:action==='fight'?(s.tactics?.observed||0):0,対重装:action==='fight'&&enemy?.kind==='重装型'?(s.gear.armorBonus||0):0,
   深度:-profile.penalty,地点:action==='search'&&loc?-loc.danger*4:0,
   時間:action==='retreat'&&(emergency||cost>s.remaining)?-12:0};
+ if(action==='stealth'&&armorPenalty(s))modifiers.重装=-armorPenalty(s);
  if(s.balance===1){if(action==='retreat')modifiers.帰路難度=-[0,0,2,6][d];if(action==='fight')modifiers.戦闘調整=16;}
  if(environmentMod(s,action))modifiers.環境=environmentMod(s,action);
  if(action==='retreat'&&s.tactics?.routeBonus)modifiers.方位確認=s.tactics.routeBonus;
@@ -568,7 +582,7 @@ function reward(s,catalog,bonus=0,table,profile=null){
 }
 function encounter(s){if(s.enemy)return;if(s.tactics)s.tactics.observed=0;const r=rng(s),d=depth(s);s.enemy=r<.6-d*.12?{kind:'巡回型',penalty:0}:r<.9-d*.07?{kind:'追跡型',penalty:10}:{kind:'重装型',penalty:18}}
 function log(s,text){s.log.push({turn:s.turns,text});if(s.log.length>40)s.log.shift()}
-function hurt(s,n){s.hp=Math.max(0,s.hp-Math.max(1,n-s.gear.defense))}
+function hurt(s,n){s.hp=Math.max(0,s.hp-damage(s,n))}
 function finish(s,status){
  s.status=status;s.enemy=null;if(s.tactics)s.tactics.observed=0;
  s.recovered=s.loot.filter(x=>status==='escaped'||s.safe.includes(x.tid));
@@ -648,11 +662,12 @@ function step(source,action,catalog=[]){
   }else {s.alert+=outcome===4?20:10;if(outcome===4){hurt(s,13);msg='罠で負傷'}else{encounter(s);msg='敵に遭遇'}}
   if(!s.enemy&&s.hp>0&&rng(s)<encounterRisk(s)*(m?.risk??1))encounter(s);
   if(m)msg=m.name+'：'+msg;
- }else if(action==='stealth'){
+ }else if(action==='stealth'||p.gearTactic?.base==='stealth'){
   s.fatigue+=4;
-  if(outcome<=2){s.alert-=outcome===0?24:outcome===1?16:8;s.enemy=null;if(s.tactics)s.tactics.observed=0;msg='警戒を低下、敵を回避'}
+  if(outcome<=2){s.alert-=(outcome===0?24:outcome===1?16:8)+(p.gearTactic?6:0);s.enemy=null;if(s.tactics)s.tactics.observed=0;msg='警戒を低下、敵を回避'}
   else{s.alert+=outcome===4?20:12;encounter(s);if(outcome===4)hurt(s,12);msg='発見された'}
- }else if(action==='fight'){
+ }else if(action==='fight'||p.gearTactic?.base==='fight'){
+  if(p.gearTactic)s.alert+=10;
   s.fatigue+=s.balance===1?8:12;s.alert+=(s.balance===1?(outcome===0?5:10):(outcome===0?12:20))+(s.gear.noise||0);if(s.npcs)s.npcs.ally=null;if(s.tactics)s.tactics.observed=0;
   if(outcome<=2){if(outcome>0)hurt(s,s.balance===1?(outcome===1?3:12):(outcome===1?8:24));if(s.hp>0){s.enemy=null;const loc=site(s),a=!loc||loc.guardLoot>0?reward(s,catalog,0,s.balance===1?'guard'+depth(s):undefined):null;if(loc&&a)loc.guardLoot--;msg='敵を排除'+(a?'・'+treasureName(a):'')}else msg='相討ちで死亡・戦利品なし'}
   else{hurt(s,s.balance===1?(outcome===3?16:30):(outcome===3?26:45));msg='負傷・敵は残存'}
@@ -684,7 +699,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
