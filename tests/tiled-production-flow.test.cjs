@@ -11418,7 +11418,7 @@ test('V2 Phase2B production equipped pack and shoes modify saved odds, contextua
  const c=state.choiceRun;assert.deepEqual(c.riskUids.slice().sort((a,b)=>a-b),[31,32]);
  assert.equal(c.run.gear.capacity,16);assert.equal(c.run.gear.search,3);assert.ok(c.run.gear.stealth>0);
  assert.equal(c.run.gear.carriedKg,1.5);
- act('deeper',{rev:'0'});assert.equal(state.choiceRun.run.fatigue,6);
+ act('deeper',{rev:'0'});assert.equal(state.choiceRun.run.routeBalance,1);assert.equal(state.choiceRun.run.fatigue,8);assert.equal(state.choiceRun.run.alert,10);
  act('events');assert.match(t.contents(),/休息 100%/);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.run.fatigue,0);assert.equal(state.choiceRun.run.remaining,260);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.rev,2);
