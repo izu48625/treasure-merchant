@@ -99,7 +99,8 @@ function site(s){return s.world?.layers[depth(s)][s.world.positions[depth(s)]]||
 function weight(s){return Math.round(s.loot.reduce((n,x)=>n+x.kg,s.gear?.carriedKg||0)*10)/10}
 // Thresholds use total carried weight, including equipment and protected loot.
 function cargoState(s){
- const ratio=weight(s)/s.gear.capacity,level=ratio<=.7?0:ratio<=1?1:ratio<=1.3?2:ratio<1.5?3:4;
+ const load10=Math.round(weight(s)*10),cap10=s.gear.capacity*10,ratio=load10/cap10;
+ const level=load10*100<=cap10*70?0:load10<=cap10?1:load10*100<=cap10*130?2:load10*100<cap10*150?3:4;
  const enabled=s.cargoBalance===1;
  return {ratio,level,name:['軽量','通常','重量超過','重度超過','積載限界'][level],moveTime:enabled?[0,0,3,6,10][level]:0,moveFatigue:enabled?[0,0,2,4,6][level]:0,stealthPenalty:enabled?[0,0,3,8,15][level]:0,returnTime:enabled?[0,0,5,12,20][level]:0,returnPenalty:enabled?[0,0,3,8,15][level]:0};
 }
