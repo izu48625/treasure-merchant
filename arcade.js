@@ -63,7 +63,7 @@ function arcadeRand(max){
 function arcadeGroups(){
  const map=new Map();
  for(const x of state.inv){
-  if(x.locked||state.favorites.includes(x.id))continue;
+  if(x.locked||state.favorites.includes(x.id)||window.TreasureChoiceSession?.reserved?.(state.choiceRun,x.uid))continue;
   const it=item(x.id);if(!it)continue;
   const key=x.id+'|'+x.q+'|'+(x.replica?1:0);
   if(!map.has(key))map.set(key,{key:key,it:it,q:x.q,replica:!!x.replica,uids:[]});
@@ -132,7 +132,7 @@ function arcadeChallenge(){
  const fresh=arcadeStake(arcadeGroups());
  if(fresh.count!==stake.count||fresh.amount!==stake.amount||fresh.ids.join(',')!==stake.ids.join(','))return toast('所持品が変化しました。選択を確認してください');
  const used=new Set(fresh.ids);
- if(used.size!==stake.count)return toast('投入数の検証に失敗しました');
+ if(used.size!==stake.count||fresh.ids.some(uid=>window.TreasureChoiceSession?.reserved?.(state.choiceRun,uid)))return toast('投入数または出撃中の装備の検証に失敗しました');
  for(const uid of used){markDelete(uid);selected.delete(uid)}
  state.inv=state.inv.filter(x=>!used.has(x.uid));
  const won=arcadeRand(10000)<chance;
