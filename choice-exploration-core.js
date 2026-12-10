@@ -533,7 +533,7 @@ function preview(s,action){
   const flag=action==='escape-exit'?'exit':'secret',cost=(flag==='exit'?15:10)+(s.routeBalance===1?d*(flag==='exit'?5:2):0);
   const allowed=!!s.events&&s.events.flags.includes(flag)&&!s.enemy&&s.remaining>=cost&&(flag==='secret'||s.alert<75||s.events.flags.includes('panelOff'));
   const modifiers={装備:s.gear.retreat,疲労:-Math.floor(s.fatigue*.12),重量:-Math.floor(Math.max(0,weight(s)/s.gear.capacity-.7)*10),警戒:-Math.floor(s.alert*.08)};
-  if(s.routeBalance===1)modifiers.帰路難度=-d*(flag==='exit'?3:2);
+  if(s.routeBalance===1&&d>0)modifiers.帰路難度=-d*(flag==='exit'?3:2);
   if(environmentMod(s,action))modifiers.環境=environmentMod(s,action);
  const p=clamp((flag==='secret'?96:90)+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
   return {action,allowed,cost,p,odds:distribution(p),modifiers,emergency:false};
