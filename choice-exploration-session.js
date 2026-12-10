@@ -18,6 +18,7 @@ function valid(c,lookup){
  if(s.enemy!==null&&!['巡回型:0','追跡型:10','重装型:18'].includes(s.enemy?.kind+':'+s.enemy?.penalty))return false;
  if(s.balance!==undefined&&(s.balance!==1||!s.world))return false;
  if(s.routeBalance!==undefined&&(s.routeBalance!==1||s.balance!==1||!s.world))return false;
+ if(s.gearBalance!==undefined&&(s.gearBalance!==1||s.routeBalance!==1))return false;
  if(s.appraisal!==undefined&&(s.appraisal!==1||!s.world))return false;
  if(c.appraised!==undefined&&(c.appraised!==true||!c.settled||s.appraisal!==1||!Array.isArray(s.recovered)||!s.recovered.some(x=>x?.unappraised===true)))return false;
  if(s.specialEvents!==undefined&&(s.specialEvents!==1||!s.world||!s.events))return false;
