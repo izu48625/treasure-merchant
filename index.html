@@ -651,6 +651,7 @@ async function replaceGameState(candidate,reason){
   // Preserve a user-accessible backup before attempting the atomic replacement.
   downloadSave(previous,'treasure-before-'+reason+'-'+Date.now()+'.json');
   while(storageSaving)await new Promise(r=>setTimeout(r,12));
+  if(!['indexeddb','local'].includes(storageMode))throw Error('保存が停止中です。先に保存を復旧してください。');
   const next=validateSaveFile(candidate);next._saveRev=Math.max(lastCommittedRev,Number(previous._saveRev||0),Number(next._saveRev||0))+1;next._savedAt=Date.now();
   if(storageMode==='indexeddb'){
    await writeFullDB(saveDB,next,{previous,expectedRev:lastCommittedRev});
@@ -661,7 +662,7 @@ async function replaceGameState(candidate,reason){
   }
   state=next;dirtyItems.clear();deletedItems.clear();storageDirty=false;selected.clear();arcadeSelected.clear();arcadeResult=state.arcadeLastResult||null;lastPull=state.lastGacha?state.lastGacha.items.map(row=>({it:item(row.id),q:row.q})):[];pullModal=gachaResumableModal();detailModal=null;
   active=state.gachaReveal?'draw':'home';if(state.gachaReveal)gachaSelectedType=state.lastGacha.type;storageReplacing=false;storageHasLoaded=true;storageReady=true;render();toast(reason==='restore'?'セーブを復元しました':reason==='choice-recovery'?'異常な探索記録を復旧しました':'データを初期化しました');return true
- }catch(e){storageError='入替を中止しました：'+(e?.message||String(e));state=previous;storageReplacing=false;if(storageError.includes('別のタブ')){storageMode='blocked';storageReady=false;renderStorageGate()}else{storageReady=true;render()}toast('入替に失敗しました。保存内容を確認してください');return false}
+ }catch(e){storageError='入替を中止しました：'+(e?.message||String(e));state=previous;storageReplacing=false;if(storageError.includes('別のタブ')||storageMode==='blocked'){storageMode='blocked';storageReady=false;renderStorageGate()}else if(storageMode==='unsaved'){storageReady=false;renderStorageGate()}else{storageReady=true;render()}toast('入替に失敗しました。保存内容を確認してください');return false}
 }
 async function importSaveFile(file){
  if(!storageReady||storageReplacing||!file)return;
@@ -680,7 +681,7 @@ async function retryStorage(){
    const expected=saveDB?lastCommittedRev:null;
    if(current&&(expected===null||Number(current._saveRev||0)!==expected)||!current&&expected!==null)throw Error('別のタブの保存変更を検出しました。現在のメモリを上書きせず書き出してください。');
    await writeFullDB(db,tmp,{expectedRev:expected});
-   saveDB=db;lastCommittedRev=tmp._saveRev||0;storageMode='indexeddb';storageError='';storePointer(lastCommittedRev);storageHasLoaded=true;storageReady=true;render()
+   saveDB=db;lastCommittedRev=tmp._saveRev||0;dirtyItems.clear();deletedItems.clear();storageDirty=false;storageMode='indexeddb';storageError='';storePointer(lastCommittedRev);storageHasLoaded=true;storageReady=true;render()
   }catch(e){storageMode='unsaved';storageError=e?.message||String(e);renderStorageGate()}
  }else await bootStorage()
 }
