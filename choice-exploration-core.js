@@ -644,7 +644,7 @@ function step(source,action,catalog=[]){
  }else if(p.npc){
   const n=s.npcs.actors.find(x=>x.id===p.npc.id);n.interacted=true;
   if(p.kind==='recover'){
-   const count=takeNpcLoot(s,n);msg='倒れた探索者の財宝を'+count+'点回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':'');
+   const count=takeNpcLoot(s,n);msg=s.cargoBalance===1?'倒れた探索者の財宝を'+count+'点回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':''):'倒れた探索者の残した財宝を回収した';
   }else if(p.kind==='trade'||p.kind==='ally'){
    if(outcome<=2){
     const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];delete paid.tid;n.loot.push(paid);
@@ -655,7 +655,7 @@ function step(source,action,catalog=[]){
    s.alert+=20;s.fatigue+=12;
    if(outcome<=2){
     if(outcome>0)hurt(s,outcome===1?8:20);
-    if(s.hp>0){n.hp=0;n.status='dead';const count=takeNpcLoot(s,n);if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者を倒し財宝'+count+'点と情報を回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':'')}
+    if(s.hp>0){n.hp=0;n.status='dead';const count=takeNpcLoot(s,n);if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg=s.cargoBalance===1?'探索者を倒し財宝'+count+'点と情報を回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':''):'探索者を倒し所持財宝と情報を回収'}
     else msg='探索者との戦闘で死亡'
    }else{hurt(s,outcome===3?25:40);n.hp=Math.max(1,n.hp-15);msg='探索者との戦闘に失敗・負傷'}
   }
