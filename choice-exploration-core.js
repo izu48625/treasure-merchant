@@ -184,7 +184,21 @@ function buildGear(stats,entries=[]){
  g.capacity=int(g.capacity,6,30,12);g.defense=int(g.defense,0,20,0);g.carriedKg=Math.round(g.carriedKg*10)/10;
  return g;
 }
-function buildRole(g){
+// Replicas retain 60% of their incremental numeric advantage, but full weight/noise.
+ // Genuine equipment keeps its own contribution and exclusive tool/tactic access.
+ function buildReplicaGear(stats,entries,genuineStats){
+  const all=buildGear(stats,entries);
+  if(!entries.some(e=>e.replica))return all;
+  const real=buildGear(genuineStats,entries.filter(e=>!e.replica));
+  for(const k of ['fight','defense','capacity','stealth','retreat','search','scan']){
+   const delta=all[k]-real[k];all[k]=real[k]+(delta>0?Math.floor(delta*.6):delta);
+  }
+  delete all.fieldTool;delete all.extraTools;
+  if(real.fieldTool)all.fieldTool=real.fieldTool;
+  if(real.extraTools?.length)all.extraTools=real.extraTools.slice();
+  all.armorBonus=real.armorBonus;return all;
+ }
+ function buildRole(g){
  const scores=[['戦闘型',Math.max(0,g.fight)*1.5+(g.armorBonus||0)],['隠密型',Math.max(0,g.stealth)*1.5],['探索型',Math.max(0,g.search)*1.5+Math.max(0,g.capacity-12)*2+(g.scan||0)*.4],['生存型',g.defense*2+Math.max(0,g.retreat)]];
  scores.sort((a,b)=>b[1]-a[1]);return scores[0][1]<5?'無装備・汎用型':scores[0][0];
 }
@@ -699,7 +713,7 @@ function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
  const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
 }
-const api=Object.freeze({armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
