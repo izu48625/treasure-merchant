@@ -35,7 +35,7 @@ function create(items,session=null){
  function extraPanel(){if(!session?.extras)return '';const data=session.extras();return '<details class="choice-profile"><summary>追加探索道具 '+data.selected.length+'/2</summary><p>出撃時の追加重量・死亡ロスト対象。同系統の道具は重複不可。選択はこの画面限り。</p>'+data.options.map(x=>button('extra:'+x.uid,esc(x.name)+' '+x.kg.toFixed(1)+'kg'+(x.selected?' ／ 選択中':' ／ 追加'),x.disabled&&!x.selected)).join('')+'</details>'}
  function view(){
   const run=current();
-  if(session&&session.get()&&!session.valid())return '<section class="choice-screen"><h1>探索記録の確認が必要</h1><p>不正な探索状態を検出したため、資産を変更せず停止しました。設定からセーブを書き出してください。</p></section>';
+  if(session&&session.get()!=null&&!session.valid())return '<section class="choice-screen"><h1>探索記録の確認が必要</h1><p>探索記録の異常または持込装備の不足を検出しました。復旧では今回の探索記録・未精算報酬を破棄し、商会の現金・所持品・図鑑は維持します。復旧前にバックアップを出力します。</p>'+button('recover','探索記録だけを復旧する')+'<button type="button" data-tab="home">商会へ戻る</button></section>';
   if(!run)return '<section class="choice-screen"><div class="choice-heading"><small>VER.2 / '+(session?'PHASE 1B':'PHASE 1A')+'</small><h1>財宝探索'+(session?'':'・試遊')+'</h1><p>放棄された豪邸。行動を選び、財宝を持ち帰る。時間は行動時のみ進む。</p></div><p class="choice-note">'+(session?'生還で財宝を所持品へ登録。死亡で持込装備と未保護財宝を失います。行動ごとに保存します。装備は旧探索ロビーで変更できます。':'独立試遊です。本番の資産・図鑑・装備は増減しません。ページ再読み込みで試遊はリセットされます。')+'</p>'+(session?'<p>'+esc(session.loadout())+'</p>':'')+extraPanel()+button('start',session?'出撃する':'試遊を開始')+button('close','旧探索へ戻る')+'</section>';
   const s=run,ended=s.status!=='playing',emergency=Core.phase(s)==='emergency',pending=needsAppraisal(),reveal=ended&&!pending;
   const raid=session?.get()?.id??s.initialSeed;if(panelRaid!==raid){panel='';panelRaid=raid}

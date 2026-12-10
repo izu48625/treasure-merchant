@@ -60,7 +60,7 @@ async function harness(randomOverride=null,clock=null){
  assert.ok(end>0);
  sourceGame=sourceGame.slice(0,end)+
   'window.__v5test={v5CollectionProgress,v5CollectionGoalHTML,v5CollectionCandidateHTML,containerPanel,startRun,runRef:()=>run,v5ExitDirection,v5BasementReturnChoices,v5BasementCurrentRoute,v5ExtractionDecision,v5ExtractionDecisionHTML,setB1RouteView:mode=>{v5B1RouteView=mode},v5ObjectiveText,v5IntroCoachHint,v5BagLossPreview,v5BagLossNote,v5GearPanelHTML,v5RestrictedCachePressure,v5RoomSupplyLedger,v5RoomLedgerHTML,v5ApproachPlans,v5ApproachChoicesHTML,nearBasementKey,nearBasementDoor,enterBasement,useBasementInteraction,takeAllContainerItems,startV5Search,updateV5Search,v5SearchProbe,facilityVisionContour,resetRun:()=>{run=null},snapshotRun,restoreRunIfNeeded,validCheckpoint,openContainer,takeContainerItem,closeContainer,bank,lose,exitPoint,restoreEnemy,enemyDefinition,enemyPatrol,updateEnemy,enemyHitPlayer,performAttack,facilityCanSeePlayer,facilityVisionClear,stealthSituation,v5InHidingAlcove,v5CompactHudBrief,updateHUD,contents,facilityNoticeReady,facilityNoticeThreshold,facilityPursuitSpeed,enemyMoveTowards,tick,advanceRaidFrame,V5_SUPPLY_WEIGHTS,v5SsrPlusPercent,v5CacheGrade,v5CacheReveal,containerReward,facilityPreviewPanel,setPreviewVariant:v=>facilityPreviewVariant=v,mapPanel,v5FacilityPlanSvg,hasDetailedMap,lootBaseValue,lootBaseTotal,lootSummary,lootOrder,lootRowsV5,lootSortControls,lootAutoProtectButton,weightLabel,carrySpeedFactor,v5CargoRisk,v5ReturnRisk,v5JettisonAdvice,v5JettisonAdviceHTML,v5CargoPreservationPlan,v5CargoPreservationPlanHTML,v5JettisonReturnDistance,v5PickupReturnImpact,v5ExtractionStakes,pausePanel,v5SessionDiagnosticReport,lastExploreReportHTML,weightTenths,solid,useVaultInteraction,sealVaultOnEntry,nearVaultKeycard,nearVaultGate,nearVaultHatch,reconcileIndoorCheckpoint,activateFacilityGuardPosts,v5AlarmVisual,bindStick,bindMultiTouchActions,syncV5Chrome,resizeField,viewSize:()=>({...VIEW}),remaining,togglePause,sampleFrame,perf,lastFrameRef:()=>lastFrame,setLastFrame:value=>{lastFrame=value},settleV5OverlayAfterViewportChange,refreshAfterPhoneRotation};'+sourceGame.slice(end);
- let nextUid=1000,received=[],renders=0;
+ let nextUid=1000,received=[],renders=0,recoveryRequests=[];
  function receive(it,q){received.push({id:it.id,q});state.inv.push({id:it.id,q,uid:nextUid++,locked:false})}
  const deps=[
   window,document,state,ITEMS,itemMap,id=>itemMap.get(id),()=>1,
@@ -70,12 +70,12 @@ async function harness(randomOverride=null,clock=null){
  ];
  new Function('window','document','state','ITEMS','ITEM_BY_ID','item','quality','RARITY',
   'QNAME','storageReady','actionPersisting','save','saveWithCommit','render','Image',
-  'esc','cancelAnimationFrame','receive','markDelete','Math','active','Date','requestAnimationFrame',sourceGame)(...deps,
+  'esc','cancelAnimationFrame','receive','markDelete','Math','active','Date','requestAnimationFrame','replaceGameState',sourceGame)(...deps,
   Object.assign(Object.create(Math),randomOverride?{random:randomOverride}:{}),'explore',clock||Date,
-  callback=>{rafQueue.push(callback);return rafQueue.length});
+  callback=>{rafQueue.push(callback);return rafQueue.length},async(candidate,reason)=>{recoveryRequests.push({candidate:JSON.parse(JSON.stringify(candidate)),reason});return true});
  await Promise.resolve();
  return {t:window.__v5test,layout,basementLayout,researchLayout,researchDeepLayout,state,received,dom,document,documentEvents,windowEvents,
-  gameWindow:window,rafQueue,itemRarity:id=>itemMap.get(id)?.rarity,renderCount:()=>renders};
+  gameWindow:window,rafQueue,recoveryRequests,itemRarity:id=>itemMap.get(id)?.rarity,renderCount:()=>renders};
 }
 // R5.79: report diagnostics only from local observation, with no save-shape change.
 test('R5.79 copyable V5 diagnostics preserve raid/settlement and label partial recording',async()=>{
@@ -11422,4 +11422,21 @@ test('V2 Phase2B production equipped pack and shoes modify saved odds, contextua
  act('events');assert.match(t.contents(),/休息 100%/);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.run.fatigue,0);assert.equal(state.choiceRun.run.remaining,260);
  act('rest',{rev:'1'});assert.equal(state.choiceRun.rev,2);
+});
+
+// Production adapter exercises the recovery route; durable replacement is mocked here.
+test('V2.15.1 production recovery requires an abnormal raid and confirmation',async()=>{
+ const {t,state,gameWindow,recoveryRequests}=await harness(()=>.23);
+ state.inv=[{uid:31,id:'ITM-00565',q:1,locked:false}];state.exploreEquip={tool:31};
+ gameWindow.crypto.getRandomValues=a=>{a[0]=174542;return a};
+ const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ act('open');act('start');assert.equal(state.choiceRun.run.status,'playing');
+ act('recover');assert.equal(recoveryRequests.length,0);
+ state.inv=[{uid:32,id:'ITM-00527',q:1,locked:false}];state.cash='1234';state.disc={T:{qty:1}};
+ assert.match(t.contents(),/探索記録だけを復旧する/);
+ gameWindow.confirm=()=>false;act('recover');assert.equal(recoveryRequests.length,0);
+ gameWindow.confirm=()=>true;act('recover');assert.equal(recoveryRequests.length,1);
+ const r=recoveryRequests[0];assert.equal(r.reason,'choice-recovery');assert.equal(r.candidate.choiceRun,null);
+ assert.deepEqual(r.candidate.inv,state.inv);assert.equal(r.candidate.cash,state.cash);assert.deepEqual(r.candidate.disc,state.disc);
+ assert.equal(state.choiceRun.run.status,'playing','no state mutation before durable replacement');
 });

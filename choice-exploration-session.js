@@ -8,7 +8,13 @@ const unique=a=>new Set(a).size===a.length;
 function rarityMatches(x,it){return x.rarity===it.rarity||x.id==='ITM-00901'&&x.rarity==='SR'&&it.rarity==='C'}
 function active(c){return c!=null&&c.run?.status==='playing'}
 function pending(c){return !!(c?.settled&&c.run?.appraisal===1&&c.run.recovered?.some(x=>x.unappraised)&&c.appraised!==true)}
-function valid(c,lookup){
+// Invalid JSON must fail closed, not crash rendering or import.
+function valid(c,lookup){try{return validate(c,lookup)}catch(_){return false}}
+function reserved(c,uid){return active(c)&&Array.isArray(c.riskUids)&&c.riskUids.includes(uid)}
+function recoveryNeeded(c,lookup,inventory){return c!=null&&(!valid(c,lookup)||active(c)&&(!Array.isArray(inventory)||!c.riskUids.every(uid=>inventory.some(row=>row?.uid===uid))))}
+// Never award loot or delete assets during repair. A healthy raid or pending appraisal cannot be abandoned by this path.
+function recoveryPlan(state,lookup){if(!state||!recoveryNeeded(state.choiceRun,lookup,state.inv))return null;return {...state,choiceRun:null}}
+function validate(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
  if(!Array.isArray(c.riskUids)||c.riskUids.length>9||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
  const s=c.run;
@@ -98,7 +104,7 @@ function appraise(c,rev){
  if(!pending(c)||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
  return {checkpoint:{...c,rev:c.rev+1,appraised:true},reward:c.run.recovered.filter(x=>x.unappraised).map(x=>({id:x.id,q:x.q}))};
 }
-const api=Object.freeze({active,pending,valid,begin,advance,appraise});
+const api=Object.freeze({active,pending,valid,reserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
 root.TreasureChoiceSession=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
