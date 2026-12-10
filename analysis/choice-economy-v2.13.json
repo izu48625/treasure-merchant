@@ -1,0 +1,1036 @@
+{
+  "commit": "c78d920a1110f628e3e851a9e352c10645566bc1",
+  "assumptions": "Hypothetical instant fixed base-price purchasing and liquidation; actual shop does not yet exist. No recurring costs, market fluctuations, gacha, retained equipment loot. Carryover enabled. Six independent seed sequences per strategy.",
+  "catalog": 47,
+  "initialCash": 5000,
+  "accounts": 6,
+  "rounds": 500,
+  "kits": {
+    "naked": {
+      "name": "naked",
+      "gear": {
+        "fight": 0,
+        "defense": 0,
+        "capacity": 12,
+        "stealth": 0,
+        "retreat": 0,
+        "search": 0,
+        "scan": 0,
+        "carriedKg": 0,
+        "armorBonus": 0,
+        "noise": 0
+      },
+      "cost": 0,
+      "ids": []
+    },
+    "budget": {
+      "name": "budget",
+      "gear": {
+        "fight": 0,
+        "defense": 0,
+        "capacity": 12,
+        "stealth": 7,
+        "retreat": 18,
+        "search": 19,
+        "scan": 0,
+        "carriedKg": 1.9,
+        "armorBonus": 0,
+        "noise": 0,
+        "fieldTool": "ITM-00011",
+        "extraTools": [
+          "ITM-00012"
+        ]
+      },
+      "cost": 1930,
+      "ids": [
+        "ITM-00011",
+        "ITM-00012",
+        "ITM-00527"
+      ]
+    },
+    "map": {
+      "name": "map",
+      "gear": {
+        "fight": 0,
+        "defense": 0,
+        "capacity": 12,
+        "stealth": 7,
+        "retreat": 18,
+        "search": 19,
+        "scan": 0,
+        "carriedKg": 2.1,
+        "armorBonus": 0,
+        "noise": 0,
+        "fieldTool": "ITM-00903",
+        "extraTools": [
+          "ITM-00011",
+          "ITM-00012"
+        ]
+      },
+      "cost": 10430,
+      "ids": [
+        "ITM-00903",
+        "ITM-00011",
+        "ITM-00012",
+        "ITM-00527"
+      ]
+    },
+    "combat": {
+      "name": "combat",
+      "gear": {
+        "fight": 5,
+        "defense": 9,
+        "capacity": 12,
+        "stealth": 6,
+        "retreat": 14,
+        "search": 5,
+        "scan": 0,
+        "carriedKg": 7.1,
+        "armorBonus": 10,
+        "noise": 0,
+        "fieldTool": "ITM-00012"
+      },
+      "cost": 3740,
+      "ids": [
+        "ITM-00340",
+        "ITM-00463",
+        "ITM-00489",
+        "ITM-00527",
+        "ITM-00012"
+      ]
+    },
+    "premiumCombat": {
+      "name": "premiumCombat",
+      "gear": {
+        "fight": 24,
+        "defense": 9,
+        "capacity": 12,
+        "stealth": 6,
+        "retreat": 14,
+        "search": 5,
+        "scan": 0,
+        "carriedKg": 7.9,
+        "armorBonus": 0,
+        "noise": 0,
+        "fieldTool": "ITM-00012"
+      },
+      "cost": 61090,
+      "ids": [
+        "ITM-00457",
+        "ITM-00463",
+        "ITM-00489",
+        "ITM-00527",
+        "ITM-00012"
+      ]
+    }
+  },
+  "strategies": [
+    {
+      "name": "無装備・状況判断",
+      "policy": "adaptive",
+      "target": "naked",
+      "accounts": 6,
+      "rounds": 500,
+      "progress": {
+        "10": {
+          "median": 43830,
+          "min": 33630,
+          "max": 110610
+        },
+        "30": {
+          "median": 255504,
+          "min": 162520,
+          "max": 300450
+        },
+        "100": {
+          "median": 804538,
+          "min": 624579,
+          "max": 6551306
+        },
+        "500": {
+          "median": 4784644,
+          "min": 3916146,
+          "max": 9566315
+        }
+      },
+      "meanNet": 6530590,
+      "meanGross": 6525590,
+      "meanLoss": 0,
+      "meanPurchases": 0,
+      "deathRate": 0.057659999999999996,
+      "meanFallback": 0,
+      "meanLowCashRounds": 0,
+      "medianUpgrade": null,
+      "upgraded": 0,
+      "maxLossStreak": 3,
+      "runs": [
+        {
+          "cash": 3916146,
+          "net": 3916146,
+          "deaths": 29,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 43285,
+            "30": 217094,
+            "100": 707213,
+            "500": 3916146
+          },
+          "gross": 3911146,
+          "maxLossStreak": 3,
+          "lowestCash": 5000,
+          "biggest": 191387,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 9490423,
+          "net": 9490423,
+          "deaths": 34,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 33630,
+            "30": 300450,
+            "100": 6551306,
+            "500": 9490423
+          },
+          "gross": 9485423,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 5761164,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 7493376,
+          "net": 7493376,
+          "deaths": 28,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 110610,
+            "30": 280896,
+            "100": 624579,
+            "500": 7493376
+          },
+          "gross": 7488376,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 2500000,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 3932636,
+          "net": 3932636,
+          "deaths": 23,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 47148,
+            "30": 255504,
+            "100": 804538,
+            "500": 3932636
+          },
+          "gross": 3927636,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 460744,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 9566315,
+          "net": 9566315,
+          "deaths": 26,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 43830,
+            "30": 162520,
+            "100": 952523,
+            "500": 9566315
+          },
+          "gross": 9561315,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 5762272,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 4784644,
+          "net": 4784644,
+          "deaths": 33,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 106693,
+            "30": 271712,
+            "100": 825473,
+            "500": 4784644
+          },
+          "gross": 4779644,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 736580,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        }
+      ]
+    },
+    {
+      "name": "無装備・最深層",
+      "policy": "deep",
+      "target": "naked",
+      "accounts": 6,
+      "rounds": 500,
+      "progress": {
+        "10": {
+          "median": 90170,
+          "min": 45386,
+          "max": 161853
+        },
+        "30": {
+          "median": 190187,
+          "min": 153991,
+          "max": 513131
+        },
+        "100": {
+          "median": 801905,
+          "min": 686801,
+          "max": 7483917
+        },
+        "500": {
+          "median": 5885657,
+          "min": 4362216,
+          "max": 18805554
+        }
+      },
+      "meanNet": 8962748.5,
+      "meanGross": 8957748.5,
+      "meanLoss": 0,
+      "meanPurchases": 0,
+      "deathRate": 0.12465999999999999,
+      "meanFallback": 0,
+      "meanLowCashRounds": 0,
+      "medianUpgrade": null,
+      "upgraded": 0,
+      "maxLossStreak": 4,
+      "runs": [
+        {
+          "cash": 12006877,
+          "net": 12006877,
+          "deaths": 65,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 119269,
+            "30": 283539,
+            "100": 7483917,
+            "500": 12006877
+          },
+          "gross": 12001877,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 3606756,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 4362216,
+          "net": 4362216,
+          "deaths": 53,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 90170,
+            "30": 245476,
+            "100": 801905,
+            "500": 4362216
+          },
+          "gross": 4357216,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 432420,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 7272781,
+          "net": 7272781,
+          "deaths": 73,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 45386,
+            "30": 157536,
+            "100": 715943,
+            "500": 7272781
+          },
+          "gross": 7267781,
+          "maxLossStreak": 4,
+          "lowestCash": 5000,
+          "biggest": 2507470,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 5443406,
+          "net": 5443406,
+          "deaths": 66,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 64575,
+            "30": 153991,
+            "100": 686801,
+            "500": 5443406
+          },
+          "gross": 5438406,
+          "maxLossStreak": 2,
+          "lowestCash": 5000,
+          "biggest": 460000,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 5885657,
+          "net": 5885657,
+          "deaths": 52,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 161853,
+            "30": 513131,
+            "100": 1211779,
+            "500": 5885657
+          },
+          "gross": 5880657,
+          "maxLossStreak": 3,
+          "lowestCash": 5000,
+          "biggest": 549400,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        },
+        {
+          "cash": 18805554,
+          "net": 18805554,
+          "deaths": 65,
+          "loss": 0,
+          "purchases": 0,
+          "shallowFallback": 0,
+          "firstUpgrade": null,
+          "netAt": {
+            "10": 102493,
+            "30": 190187,
+            "100": 6935514,
+            "500": 18805554
+          },
+          "gross": 18800554,
+          "maxLossStreak": 3,
+          "lowestCash": 5000,
+          "biggest": 5761049,
+          "emptyCash": 0,
+          "kitRuns": {
+            "naked": 500
+          }
+        }
+      ]
+    },
+    {
+      "name": "低価格探索装備",
+      "policy": "equipped",
+      "target": "budget",
+      "accounts": 6,
+      "rounds": 500,
+      "progress": {
+        "10": {
+          "median": 106985,
+          "min": 51190,
+          "max": 331271
+        },
+        "30": {
+          "median": 341011,
+          "min": 250486,
+          "max": 581586
+        },
+        "100": {
+          "median": 1146795,
+          "min": 968183,
+          "max": 1755372
+        },
+        "500": {
+          "median": 6765792,
+          "min": 5417279,
+          "max": 12198020
+        }
+      },
+      "meanNet": 7810436.83,
+      "meanGross": 7813800.17,
+      "meanLoss": 8363.33,
+      "meanPurchases": 10293.33,
+      "deathRate": 0.00866,
+      "meanFallback": 0,
+      "meanLowCashRounds": 0,
+      "medianUpgrade": 1,
+      "upgraded": 6,
+      "maxLossStreak": 1,
+      "runs": [
+        {
+          "cash": 8165854,
+          "net": 8167784,
+          "deaths": 6,
+          "loss": 11580,
+          "purchases": 13510,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 51190,
+            "30": 250486,
+            "100": 1115145,
+            "500": 8167784
+          },
+          "gross": 8174364,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 2501072,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        },
+        {
+          "cash": 6763862,
+          "net": 6765792,
+          "deaths": 1,
+          "loss": 1930,
+          "purchases": 3860,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 58072,
+            "30": 464401,
+            "100": 1468471,
+            "500": 6765792
+          },
+          "gross": 6762722,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 345820,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        },
+        {
+          "cash": 12196090,
+          "net": 12198020,
+          "deaths": 4,
+          "loss": 7720,
+          "purchases": 9650,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 171780,
+            "30": 326748,
+            "100": 968183,
+            "500": 12198020
+          },
+          "gross": 12200740,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 3672660,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        },
+        {
+          "cash": 5415349,
+          "net": 5417279,
+          "deaths": 5,
+          "loss": 9650,
+          "purchases": 11580,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 331271,
+            "30": 461695,
+            "100": 1146795,
+            "500": 5417279
+          },
+          "gross": 5421929,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 276930,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        },
+        {
+          "cash": 6431880,
+          "net": 6433810,
+          "deaths": 2,
+          "loss": 3860,
+          "purchases": 5790,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 157600,
+            "30": 341011,
+            "100": 1755372,
+            "500": 6433810
+          },
+          "gross": 6432670,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 730960,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        },
+        {
+          "cash": 7878006,
+          "net": 7879936,
+          "deaths": 8,
+          "loss": 15440,
+          "purchases": 17370,
+          "shallowFallback": 0,
+          "firstUpgrade": 1,
+          "netAt": {
+            "10": 106985,
+            "30": 581586,
+            "100": 1154784,
+            "500": 7879936
+          },
+          "gross": 7890376,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 2500500,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 500
+          }
+        }
+      ]
+    },
+    {
+      "name": "段階的に地図装備",
+      "policy": "equipped",
+      "target": "map",
+      "accounts": 6,
+      "rounds": 500,
+      "progress": {
+        "10": {
+          "median": 78957,
+          "min": 63517,
+          "max": 187583
+        },
+        "30": {
+          "median": 319042,
+          "min": 181588,
+          "max": 921617
+        },
+        "100": {
+          "median": 1087376,
+          "min": 834791,
+          "max": 1620406
+        },
+        "500": {
+          "median": 5568132,
+          "min": 5007883,
+          "max": 10800623
+        }
+      },
+      "meanNet": 7296033.67,
+      "meanGross": 7310155.33,
+      "meanLoss": 19121.67,
+      "meanPurchases": 31481.67,
+      "deathRate": 0.00366,
+      "meanFallback": 0,
+      "meanLowCashRounds": 0,
+      "medianUpgrade": 3,
+      "upgraded": 6,
+      "maxLossStreak": 1,
+      "runs": [
+        {
+          "cash": 4997453,
+          "net": 5007883,
+          "deaths": 4,
+          "loss": 41720,
+          "purchases": 54080,
+          "shallowFallback": 0,
+          "firstUpgrade": 2,
+          "netAt": {
+            "10": 78957,
+            "30": 181588,
+            "100": 834791,
+            "500": 5007883
+          },
+          "gross": 5044603,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 115830,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 1,
+            "map": 499
+          }
+        },
+        {
+          "cash": 5053486,
+          "net": 5063916,
+          "deaths": 3,
+          "loss": 31290,
+          "purchases": 43650,
+          "shallowFallback": 0,
+          "firstUpgrade": 4,
+          "netAt": {
+            "10": 63517,
+            "30": 296335,
+            "100": 853137,
+            "500": 5063916
+          },
+          "gross": 5090206,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 140710,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 3,
+            "map": 497
+          }
+        },
+        {
+          "cash": 8153787,
+          "net": 8164217,
+          "deaths": 3,
+          "loss": 31290,
+          "purchases": 43650,
+          "shallowFallback": 0,
+          "firstUpgrade": 3,
+          "netAt": {
+            "10": 98933,
+            "30": 921617,
+            "100": 1595131,
+            "500": 8164217
+          },
+          "gross": 8190507,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 544000,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 2,
+            "map": 498
+          }
+        },
+        {
+          "cash": 9161001,
+          "net": 9171431,
+          "deaths": 0,
+          "loss": 0,
+          "purchases": 12360,
+          "shallowFallback": 0,
+          "firstUpgrade": 3,
+          "netAt": {
+            "10": 163844,
+            "30": 319042,
+            "100": 1087376,
+            "500": 9171431
+          },
+          "gross": 9166431,
+          "maxLossStreak": 0,
+          "lowestCash": 5000,
+          "biggest": 3600000,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 2,
+            "map": 498
+          }
+        },
+        {
+          "cash": 5557702,
+          "net": 5568132,
+          "deaths": 0,
+          "loss": 0,
+          "purchases": 12360,
+          "shallowFallback": 0,
+          "firstUpgrade": 2,
+          "netAt": {
+            "10": 76921,
+            "30": 479260,
+            "100": 1620406,
+            "500": 5568132
+          },
+          "gross": 5563132,
+          "maxLossStreak": 0,
+          "lowestCash": 5000,
+          "biggest": 260000,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 1,
+            "map": 499
+          }
+        },
+        {
+          "cash": 10790193,
+          "net": 10800623,
+          "deaths": 1,
+          "loss": 10430,
+          "purchases": 22790,
+          "shallowFallback": 0,
+          "firstUpgrade": 3,
+          "netAt": {
+            "10": 187583,
+            "30": 445945,
+            "100": 1276776,
+            "500": 10800623
+          },
+          "gross": 10806053,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 4001374,
+          "emptyCash": 0,
+          "kitRuns": {
+            "budget": 2,
+            "map": 498
+          }
+        }
+      ]
+    },
+    {
+      "name": "段階的に戦闘装備",
+      "policy": "combat",
+      "target": "premiumCombat",
+      "accounts": 6,
+      "rounds": 500,
+      "progress": {
+        "10": {
+          "median": 125264,
+          "min": 78229,
+          "max": 521681
+        },
+        "30": {
+          "median": 347937,
+          "min": 263376,
+          "max": 828152
+        },
+        "100": {
+          "median": 1492170,
+          "min": 1365413,
+          "max": 7572984
+        },
+        "500": {
+          "median": 15130726,
+          "min": 11045317,
+          "max": 22268583
+        }
+      },
+      "meanNet": 16694691,
+      "meanGross": 16771144.33,
+      "meanLoss": 81453.33,
+      "meanPurchases": 146283.33,
+      "deathRate": 0.00266,
+      "meanFallback": 0,
+      "meanLowCashRounds": 0,
+      "medianUpgrade": 6,
+      "upgraded": 6,
+      "maxLossStreak": 1,
+      "runs": [
+        {
+          "cash": 13227499,
+          "net": 13288589,
+          "deaths": 4,
+          "loss": 244360,
+          "purchases": 309190,
+          "shallowFallback": 0,
+          "firstUpgrade": 2,
+          "netAt": {
+            "10": 212073,
+            "30": 347937,
+            "100": 1492170,
+            "500": 13288589
+          },
+          "gross": 13527949,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 3658120,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 1,
+            "premiumCombat": 499
+          }
+        },
+        {
+          "cash": 19499028,
+          "net": 19560118,
+          "deaths": 0,
+          "loss": 0,
+          "purchases": 64830,
+          "shallowFallback": 0,
+          "firstUpgrade": 6,
+          "netAt": {
+            "10": 125264,
+            "30": 399283,
+            "100": 7438805,
+            "500": 19560118
+          },
+          "gross": 19555118,
+          "maxLossStreak": 0,
+          "lowestCash": 5000,
+          "biggest": 5761164,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 5,
+            "premiumCombat": 495
+          }
+        },
+        {
+          "cash": 15069636,
+          "net": 15130726,
+          "deaths": 0,
+          "loss": 0,
+          "purchases": 64830,
+          "shallowFallback": 0,
+          "firstUpgrade": 4,
+          "netAt": {
+            "10": 521681,
+            "30": 628521,
+            "100": 1408520,
+            "500": 15130726
+          },
+          "gross": 15125726,
+          "maxLossStreak": 0,
+          "lowestCash": 3070,
+          "biggest": 3616225,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 3,
+            "premiumCombat": 497
+          }
+        },
+        {
+          "cash": 22207493,
+          "net": 22268583,
+          "deaths": 2,
+          "loss": 122180,
+          "purchases": 187010,
+          "shallowFallback": 0,
+          "firstUpgrade": 11,
+          "netAt": {
+            "10": 136084,
+            "30": 828152,
+            "100": 7572984,
+            "500": 22268583
+          },
+          "gross": 22385763,
+          "maxLossStreak": 1,
+          "lowestCash": 3682,
+          "biggest": 5770105,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 10,
+            "premiumCombat": 490
+          }
+        },
+        {
+          "cash": 10984227,
+          "net": 11045317,
+          "deaths": 2,
+          "loss": 122180,
+          "purchases": 187010,
+          "shallowFallback": 0,
+          "firstUpgrade": 10,
+          "netAt": {
+            "10": 125079,
+            "30": 263376,
+            "100": 1365413,
+            "500": 11045317
+          },
+          "gross": 11162497,
+          "maxLossStreak": 1,
+          "lowestCash": 5000,
+          "biggest": 2501704,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 9,
+            "premiumCombat": 491
+          }
+        },
+        {
+          "cash": 18813723,
+          "net": 18874813,
+          "deaths": 0,
+          "loss": 0,
+          "purchases": 64830,
+          "shallowFallback": 0,
+          "firstUpgrade": 11,
+          "netAt": {
+            "10": 78229,
+            "30": 339963,
+            "100": 1997837,
+            "500": 18874813
+          },
+          "gross": 18869813,
+          "maxLossStreak": 0,
+          "lowestCash": 1838,
+          "biggest": 3603748,
+          "emptyCash": 0,
+          "kitRuns": {
+            "combat": 10,
+            "premiumCombat": 490
+          }
+        }
+      ]
+    }
+  ]
+}
