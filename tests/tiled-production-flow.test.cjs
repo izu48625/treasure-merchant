@@ -11398,7 +11398,7 @@ test('V2 Phase1B death removes only equipped at-risk UIDs and preserves protecte
  const s=state.choiceRun.run,core=gameWindow.TreasureChoiceCore;
  assert.ok(s.gear.fight>0);assert.ok(s.gear.defense>0);
  const lootItem=ITEMS.find(it=>it.rarity==='N');
- const row=(tid)=>({tid,id:lootItem.id,q:1,name:lootItem.name,rarity:'N',band:'Common',kg:1,value:lootItem.base});
+ const row=(tid)=>({tid,id:lootItem.id,q:1,name:lootItem.name,rarity:'N',band:'Common',kg:t.weightTenths(lootItem.id)/10,value:lootItem.base});
  s.loot=[row(1),row(2)];s.nextTid=3;s.safe=[1];s.hp=1;s.enemy={kind:'重装型',penalty:18};
  for(let seed=1;seed<100000;seed+=137){s.seed=seed;if(core.step(s,'fight',[])?.status==='lost')break;}
  act('fight',{rev:String(state.choiceRun.rev)});

@@ -11,12 +11,16 @@ function pending(c){return !!(c?.settled&&c.run?.appraisal===1&&c.run.recovered?
 // Invalid JSON must fail closed, not crash rendering or import.
 function valid(c,lookup){try{return validate(c,lookup)}catch(_){return false}}
 function reserved(c,uid){return active(c)&&Array.isArray(c.riskUids)&&c.riskUids.includes(uid)}
+function merchantReserved(state,uid){const old=state?.exploreRun;return reserved(state?.choiceRun,uid)||!!(old&&(old.status==='playing'||old.status==='claimed')&&Array.isArray(old.riskUids)&&old.riskUids.includes(uid))}
+// Strict validation is opt-in only for new raids; never retroactively invalidate old weights.
+function catalogMatches(row,it){return !!it&&row.rarity===it.rarity&&Number.isFinite(it.kg)&&Number.isFinite(it.base)&&Math.abs(row.kg-Math.max(.1,it.kg))<1e-9&&row.value===Math.max(0,Math.round(it.base*Core.QUALITY_FACTORS[row.q]))}
 function recoveryNeeded(c,lookup,inventory){return c!=null&&(!valid(c,lookup)||active(c)&&(!Array.isArray(inventory)||!c.riskUids.every(uid=>inventory.some(row=>row?.uid===uid))))}
 // Never award loot or delete assets during repair. A healthy raid or pending appraisal cannot be abandoned by this path.
 function recoveryPlan(state,lookup){if(!state||!recoveryNeeded(state.choiceRun,lookup,state.inv))return null;return {...state,choiceRun:null}}
 function validate(c,lookup){
  if(!c||c.v!==1||typeof c.id!=='string'||!c.id||c.id.length>96||!integer(c.rev,0,Number.MAX_SAFE_INTEGER-1)||typeof c.settled!=='boolean')return false;
  if(!Array.isArray(c.riskUids)||c.riskUids.length>9||!unique(c.riskUids)||!c.riskUids.every(x=>integer(x,1,Number.MAX_SAFE_INTEGER)))return false;
+ if(c.catalogVersion!==undefined&&c.catalogVersion!==1)return false;
  const s=c.run;
  if(!s||s.v!==1||!['playing','escaped','lost'].includes(s.status)||c.settled!==(s.status!=='playing'))return false;
  if(!integer(s.seed,1,4294967295)||!integer(s.initialSeed,1,4294967295)||!integer(s.hp,0,100)||!integer(s.remaining,0,300)||!integer(s.alert,0,100)||!integer(s.fatigue,0,100)||!integer(s.turns,0,63)||!integer(s.emergencyAttempts,0,3)||!integer(s.nextTid,1,100))return false;
@@ -73,11 +77,11 @@ function validate(c,lookup){
   for(let i=0;i<sim.actors.length;i++){
    const n=sim.actors[i],o=original[i];
    if(!n||n.id!==o.id||n.role!==o.role||n.offer!==o.offer||!integer(n.depth,0,3)||!integer(n.room,0,s.world.layers[n.depth].length-1)||!integer(n.hp,0,100)||!['active','escaped','dead'].includes(n.status)||(n.status==='dead')!==(n.hp===0)||typeof n.interacted!=='boolean'||!Array.isArray(n.loot)||n.loot.length>20)return false;
-   if(!n.loot.every(x=>{const it=x&&lookup(x.id);return !!it&&integer(x.q,0,3)&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)&&x.tid===undefined}))return false;
+   if(!n.loot.every(x=>{const it=x&&lookup(x.id);return !!it&&(c.catalogVersion!==1||catalogMatches(x,it))&&integer(x.q,0,3)&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)&&x.tid===undefined}))return false;
   }
   if(sim.ally!==null&&!sim.actors.some(n=>n.id===sim.ally&&n.status==='active'&&n.interacted))return false;
  }
- function row(x){const it=x&&lookup(x.id);return !!it&&(x.unappraised===undefined||x.unappraised===true&&s.appraisal===1&&Core.appraisalRoll(s.initialSeed,x.tid)===x.q&&x.value===Math.max(0,Math.round(Number(it.base||0)*Core.QUALITY_FACTORS[x.q])))&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
+ function row(x){const it=x&&lookup(x.id);return !!it&&(c.catalogVersion!==1||catalogMatches(x,it))&&(x.unappraised===undefined||x.unappraised===true&&s.appraisal===1&&Core.appraisalRoll(s.initialSeed,x.tid)===x.q&&x.value===Math.max(0,Math.round(Number(it.base||0)*Core.QUALITY_FACTORS[x.q])))&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
  if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
@@ -93,7 +97,7 @@ function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearc
  return {v:1,id,rev:0,riskUids:riskUids.slice(),settled:false,run:Core.start(seed,gear,Core.carryFrom(previous?.run),dynamicEnvironment,roomSearch,specialEvents,advancedNPC,appraisal,balance)};
 }
 function advance(c,rev,action,tid,catalog){
- if(!active(c)||c.settled||c.rev!==rev)return null;
+ if(!active(c)||c.settled||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
  const next=['protect','discard'].includes(action)?Core[action](c.run,tid):Core.step(c.run,action,catalog);
  if(!next)return null;
  const terminal=next.status!=='playing';
@@ -104,7 +108,7 @@ function appraise(c,rev){
  if(!pending(c)||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
  return {checkpoint:{...c,rev:c.rev+1,appraised:true},reward:c.run.recovered.filter(x=>x.unappraised).map(x=>({id:x.id,q:x.q}))};
 }
-const api=Object.freeze({active,pending,valid,reserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
+const api=Object.freeze({active,pending,valid,reserved,merchantReserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
 root.TreasureChoiceSession=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
