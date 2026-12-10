@@ -160,14 +160,14 @@ function toolOptions(s){
  if(!s.tactics||s.status!=='playing'||s.enemy||s.remaining===0)return [];
  return toolIds(s.gear).flatMap(id=>{const t=FIELD_TOOLS[id],p=preview(s,'tool:'+t.action);return p?.allowed?[{...p,title:t.title,text:t.text,name:t.name}]:[]});
 }
-function buildGear(stats,entries=[]){
+function buildGear(stats,entries=[],suppressReplicaTools=false){
  const g={fight:Math.round((Math.max(14,...(stats.weapons||[]).map(w=>w.attack))-14)*.5),defense:stats.defense||0,
  capacity:stats.weightLimit||12,stealth:Math.round(((stats.speed||118)-118)*.8),retreat:Math.round(((stats.speed||118)-118)*.55),
  search:0,scan:0,carriedKg:0,armorBonus:0,noise:0};
  for(const e of entries){
   g.carriedKg+=e.kg||0;
   if(e.slot==='tool'||e.slot==='extraTool'){
-   if(Object.hasOwn(FIELD_TOOLS,e.id)){
+   if(Object.hasOwn(FIELD_TOOLS,e.id)&&!(suppressReplicaTools&&e.replica)){
     if(e.slot==='tool')g.fieldTool=e.id;
     else if((g.extraTools||[]).length<2&&!toolIds(g).some(id=>FIELD_TOOLS[id].action===FIELD_TOOLS[e.id].action))(g.extraTools||(g.extraTools=[])).push(e.id);
    }
@@ -187,7 +187,7 @@ function buildGear(stats,entries=[]){
 // Replicas retain 60% of their incremental numeric advantage, but full weight/noise.
  // Genuine equipment keeps its own contribution and exclusive tool/tactic access.
  function buildReplicaGear(stats,entries,genuineStats){
-  const all=buildGear(stats,entries);
+  const all=buildGear(stats,entries,true);
   if(!entries.some(e=>e.replica))return all;
   const real=buildGear(genuineStats,entries.filter(e=>!e.replica));
   for(const k of ['fight','defense','capacity','stealth','retreat','search','scan']){
