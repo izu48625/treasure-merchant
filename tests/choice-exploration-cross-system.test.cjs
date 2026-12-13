@@ -90,3 +90,27 @@ test('A05 real merchant, gacha and exploration settlement adapters share invento
  assert.equal(h.state.disc.T.qty,h.state.disc.T.legacyQty+h.state.disc.T.gachaQty+h.state.disc.T.replicaQty+h.state.disc.T.exploreQty);
  assert.ok(S.valid(roundtrip(h.state.choiceRun),()=>it));
 });
+
+const replace=slice('async function replaceGameState(candidate,reason){','async function importSaveFile(file){');
+test('A05 save replacement backs up old state, resets runtime only after durable commit, and blocks on conflicts',async()=>{
+ function harness(fail){
+  const calls=[],old={cash:'123',inv:[{uid:1}],_saveRev:4},candidate={cash:'456',inv:[{uid:2}],_saveRev:1};
+  const h=new Function('old','candidate','fail','calls',`
+   let state=JSON.parse(JSON.stringify(old)),storageReady=true,storageReplacing=false,actionPersisting=false,storageSaving=false,storageError='',storageMode='indexeddb',lastCommittedRev=4,saveDB={},storageDirty=false,storageHasLoaded=true;
+   let selected=new Set(),arcadeSelected=new Map(),arcadeResult,lastPull=[],pullModal,detailModal,active='explore',gachaSelectedType;
+   const dirtyItems=new Map(),deletedItems=new Set(),window={explorationResetRuntime:()=>calls.push('reset-runtime')};
+   const validateSaveFile=x=>JSON.parse(JSON.stringify(x)),downloadSave=x=>calls.push(['backup',x.cash]),writeFullDB=async(db,next,opts)=>{calls.push(['write',next.cash,opts.expectedRev,opts.previous.cash]);if(fail)throw Error(fail)};
+   const storePointer=()=>calls.push('pointer'),renderStorageGate=()=>calls.push('gate'),render=()=>calls.push('render'),toast=()=>{},item=id=>({id}),gachaResumableModal=()=>null;
+   ${replace}
+   return {replaceGameState,status:()=>({state,storageReady,storageMode,lastCommittedRev}),candidate};
+  `)(old,candidate,fail,calls);
+  return {...h,calls};
+ }
+ let h=harness(null);assert.equal(await h.replaceGameState(h.candidate,'restore'),true);
+ assert.deepEqual(h.calls,['gate',['backup','123'],['write','456',4,'123'],'pointer','reset-runtime','render']);
+ assert.equal(h.status().state.cash,'456');assert.equal(h.status().lastCommittedRev,5);
+ h=harness('disk full');assert.equal(await h.replaceGameState(h.candidate,'restore'),false);
+ assert.equal(h.status().state.cash,'123');assert.ok(!h.calls.includes('reset-runtime'));
+ h=harness('別のタブのセーブ更新');assert.equal(await h.replaceGameState(h.candidate,'restore'),false);
+ assert.equal(h.status().state.cash,'123');assert.equal(h.status().storageReady,false);assert.equal(h.status().storageMode,'blocked');assert.ok(!h.calls.includes('reset-runtime'));
+});
