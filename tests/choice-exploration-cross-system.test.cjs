@@ -120,7 +120,7 @@ test('A05 delayed roulette settlement waits for another commit and runtime reset
  const h=new Function(`
   let state={arcadeRoulettePending:{index:0,bet:'100',angle:0,reward:{kind:'miss'}}},storageReady=true,actionPersisting=true,settlements=0;
   ${arcadeSource}
-  arcadeAwardSealed=()=> 'miss';arcadeFinish=()=>settlements++;
+  const short=String;arcadeAwardSealed=()=> 'miss';arcadeFinish=()=>settlements++;
   return {arcadeSettle,arcadeResetRuntime,begin:()=>{arcadeRolling=true;arcadeVisual={};arcadeSelected.set('x',1);return ++arcadeSpinToken},ready:()=>{actionPersisting=false},status:()=>({settlements,pending:state.arcadeRoulettePending,rolling:arcadeRolling,token:arcadeSpinToken,selection:arcadeSelected.size})};
  `)();
  h.arcadeSettle();assert.equal(h.status().settlements,0);assert.ok(h.status().pending);
