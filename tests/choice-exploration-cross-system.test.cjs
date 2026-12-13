@@ -63,6 +63,8 @@ test('A05 keyboard overlay dismissal cannot clear pending gacha result before co
 test('A05 real merchant, gacha and exploration settlement adapters share inventory and collection without consuming reserved gear',()=>{
  const it={id:'T',name:'財宝',rarity:'N',base:100,kg:1};
  const c=S.begin(null,'raid',123,{retreat:30},[1],true,true,true,true,true,4);c.catalogVersion=1;
+ c.run.loot=[{tid:1,id:'T',name:'財宝',rarity:'N',band:'Common',q:1,kg:1,value:100}];c.run.nextTid=2;c.run.safe=[1];
+ assert.ok(S.valid(c,()=>it));
  const h=new Function('S','it','c',`
   const window={TreasureChoiceSession:S};let state={inv:[{uid:1,id:'T',q:1,locked:false},{uid:2,id:'T',q:1,locked:false}],disc:{T:{best:1,qty:2,legacyQty:2,gachaQty:0,replicaQty:0,exploreQty:0,qualityMask:2}},seq:3,cash:'5000',sells:0,draws:0,choiceRun:c,freeUsed:false,tickets:50,bonusTickets:0,normalPity:0};
   let actionPersisting=false,storageReady=true,pullModal=null,detailModal=null,lastPull=[],gachaSelectedType,active='home',gachaQuickMode=false,callback=null;
@@ -81,10 +83,10 @@ test('A05 real merchant, gacha and exploration settlement adapters share invento
  let n=S.advance(h.state.choiceRun,0,'retreat',null,[it]);
  // Deterministic seed can require multiple retreat attempts. Settlement is applied once.
  while(n&&!n.settlement)n=S.advance(n.checkpoint,n.checkpoint.rev,'retreat',null,[it]);
- assert.ok(n?.settlement);h.state.choiceRun=n.checkpoint;
+ assert.ok(n?.settlement);assert.deepEqual(n.settlement.reward,[{id:'T',q:1}]);h.state.choiceRun=n.checkpoint;
  for(const r of n.settlement.reward)h.receive(it,r.q,false,'explore');
  assert.equal(S.advance(h.state.choiceRun,h.state.choiceRun.rev,'retreat',null,[it]),null);
- assert.equal(new Set(h.state.inv.map(x=>x.uid)).size,h.state.inv.length);
+ assert.equal(h.state.disc.T.exploreQty,1);assert.equal(new Set(h.state.inv.map(x=>x.uid)).size,h.state.inv.length);
  assert.equal(h.state.disc.T.qty,h.state.disc.T.legacyQty+h.state.disc.T.gachaQty+h.state.disc.T.replicaQty+h.state.disc.T.exploreQty);
  assert.ok(S.valid(roundtrip(h.state.choiceRun),()=>it));
 });
