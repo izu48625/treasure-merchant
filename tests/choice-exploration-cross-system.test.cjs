@@ -114,3 +114,16 @@ test('A05 save replacement backs up old state, resets runtime only after durable
  h=harness('別のタブのセーブ更新');assert.equal(await h.replaceGameState(h.candidate,'restore'),false);
  assert.equal(h.status().state.cash,'123');assert.equal(h.status().storageReady,false);assert.equal(h.status().storageMode,'blocked');assert.ok(!h.calls.includes('reset-runtime'));
 });
+
+const arcadeSource=fs.readFileSync(path.join(__dirname,'..','arcade.js'),'utf8');
+test('A05 delayed roulette settlement waits for another commit and runtime reset cancels old spin token',()=>{
+ const h=new Function(`
+  let state={arcadeRoulettePending:{index:0,bet:'100',angle:0,reward:{kind:'miss'}}},storageReady=true,actionPersisting=true,settlements=0;
+  ${arcadeSource}
+  arcadeAwardSealed=()=> 'miss';arcadeFinish=()=>settlements++;
+  return {arcadeSettle,arcadeResetRuntime,begin:()=>{arcadeRolling=true;arcadeVisual={};arcadeSelected.set('x',1);return ++arcadeSpinToken},ready:()=>{actionPersisting=false},status:()=>({settlements,pending:state.arcadeRoulettePending,rolling:arcadeRolling,token:arcadeSpinToken,selection:arcadeSelected.size})};
+ `)();
+ h.arcadeSettle();assert.equal(h.status().settlements,0);assert.ok(h.status().pending);
+ const oldToken=h.begin();h.arcadeResetRuntime();assert.equal(h.status().rolling,false);assert.ok(h.status().token>oldToken);assert.equal(h.status().selection,0);assert.ok(h.status().pending);
+ h.ready();h.arcadeSettle();h.arcadeSettle();assert.equal(h.status().settlements,1);assert.equal(h.status().pending,null);
+});
