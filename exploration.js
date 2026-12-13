@@ -4369,6 +4369,8 @@ function contents(){
  '<div id="exp-loot" class="exp-loot-grid"><p>まだ戦利品はありません</p></div><p class="exp-notification" id="exp-note"></p></div>'+
  '<p class="exp-caption">出口から手ぶらでも脱出可能。再読み込み後は一時停止状態で復帰します。途中撤退は持込装備ロスト対象です。</p></section>';
 }
+// A successful save replacement/reload must retire old live exploration state without settling it against the new inventory.
+window.explorationResetRuntime=()=>{stopLoop();run=null;choicePreview=null;choicePreviewOpen=false;choiceExtraUids=[];facilityPreviewOpen=false;};
 window.explorationScreen=contents;
 window.explorationAfterRender=()=>{
  if(choicePreviewOpen&&active==='explore'){document.body.classList.remove('exp-immersive');stopLoop();return;}
@@ -4675,7 +4677,7 @@ document.body.addEventListener('change',e=>{
  saveWithCommit(()=>render());
 });
 document.addEventListener('keydown',e=>{
- if(!run||run.status!=='playing'||active!=='explore'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ if(!storageReady||actionPersisting||!run||run.status!=='playing'||active!=='explore'||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
  if(run.paused){
   if(e.key==='Escape'||e.key==='p'){
    // Match visible back/close buttons. A blind unpause leaves lootOpenId
