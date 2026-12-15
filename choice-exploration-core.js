@@ -105,6 +105,20 @@ function cargoState(s){
  return {ratio,level,name:['軽量','通常','重量超過','重度超過','積載限界'][level],moveTime:enabled?[0,0,3,6,10][level]:0,moveFatigue:enabled?[0,0,2,4,6][level]:0,stealthPenalty:enabled?[0,0,3,8,15][level]:0,returnTime:enabled?[0,0,5,12,20][level]:0,returnPenalty:enabled?[0,0,3,8,15][level]:0};
 }
 // A single discovery may cross the threshold: never filter the rarity/weight of a jackpot.
+function loadoutLimit(gear){return Math.round((gear.carriedKg||0)*10)*100>=gear.capacity*10*150}
+function reviewCargo(s){return s.cargoDecision===1&&Array.isArray(s.cargoReview)&&s.cargoReview.length>0}
+function acceptCargo(source){
+ if(source.status!=='playing'||!reviewCargo(source))return null;
+ const s=JSON.parse(JSON.stringify(source));delete s.cargoReview;return s;
+}
+function returnPlan(s){
+ const routes=['retreat','escape-exit','escape-secret'].map(action=>previewRaw(s,action)).filter(p=>p?.allowed&&!p.abandonOnSuccess).sort((a,b)=>b.p-a.p||a.cost-b.cost);
+ const best=routes[0],normal=previewRaw(s,'retreat');
+ if(!best)return {action:'retreat',cost:normal?.cost||5,p:normal?.p||0,margin:0,reserve:0,level:'emergency'};
+ // Reserve a second attempt via the normal route, plus 10 seconds for changing conditions.
+ const reserve=best.cost+Math.max(normal?.cost||5, best.cost)+10;
+ return {action:best.action,cost:best.cost,p:best.p,margin:s.remaining-best.cost,reserve,level:s.remaining<reserve||s.hp<=35?'return':best.p<70||cargoState(s).level>=3?'caution':'safe'};
+}
 function canAcquire(s){return s.cargoBalance!==1||cargoState(s).level<4&&s.loot.length<80&&s.nextTid<100}
 function takeNpcLoot(s,n){
  if(s.cargoBalance!==1){const count=n.loot.length;for(const item of n.loot)s.loot.push({...item,tid:s.nextTid++});n.loot=[];return count}
@@ -125,8 +139,9 @@ function estimate(row,reveal=false){
  const base=row.value/QUALITY_FACTORS[row.q],unit=Math.max(100,10**Math.floor(Math.log10(Math.max(1,base))));
  return [Math.max(0,Math.floor(Math.max(0,base-1)/unit)*unit*.7),Math.ceil((base+1)/unit)*unit*2.8].map(Math.round);
 }
+function estimateTotal(rows,reveal=false){return rows.reduce((a,x)=>{const r=estimate(x,reveal);return [a[0]+r[0],a[1]+r[1]]},[0,0])}
 function displayValue(rows,reveal=false){
- const v=rows.reduce((a,x)=>{const r=estimate(x,reveal);return [a[0]+r[0],a[1]+r[1]]},[0,0]);
+ const v=estimateTotal(rows,reveal);
  return v[0]===v[1]?v[0].toLocaleString():v[0].toLocaleString()+'〜'+v[1].toLocaleString();
 }
 function phase(s){return s.status!=='playing'?'ended':s.remaining===0?'emergency':s.enemy?'encounter':'exploring'}
@@ -503,7 +518,7 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(balance?{balance:1}:{}),...([2,3,4].includes(balance)?{routeBalance:1}:{}),...([3,4].includes(balance)?{gearBalance:1}:{}),...(balance===4?{cargoBalance:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(balance?{balance:1}:{}),...([2,3,4,5].includes(balance)?{routeBalance:1}:{}),...([3,4,5].includes(balance)?{gearBalance:1}:{}),...([4,5].includes(balance)?{cargoBalance:1}:{}),...(balance===5?{cargoDecision:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -524,6 +539,10 @@ const GEAR_TACTICS=Object.freeze({
 });
 function gearOptions(s){return Object.keys(GEAR_TACTICS).map(a=>preview(s,a)).filter(p=>p?.allowed)}
 function preview(s,action){
+ const p=previewRaw(s,action);
+ return p&&reviewCargo(s)?{...p,allowed:false}:p;
+}
+function previewRaw(s,action){
  if(!s||s.status!=='playing'||typeof action!=='string')return null;
  if(action.startsWith('gear:')){
   const t=GEAR_TACTICS[action];if(s.gearBalance!==1||!Object.hasOwn(GEAR_TACTICS,action))return null;
@@ -716,6 +735,7 @@ function step(source,action,catalog=[]){
  if(s.hp===0)finish(s,'lost');
  if(oldTime>0&&s.remaining===0&&s.status==='playing')msg+='／時間切れ・緊急撤退へ';
  log(s,label+'：'+msg);s.last={action,outcome,p:p.p,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);
+ if(s.cargoDecision===1&&s.status==='playing'&&weight(s)>s.gear.capacity){const added=s.loot.filter(x=>x.tid>=source.nextTid).map(x=>x.tid);if(added.length)s.cargoReview=added;}
  return s;
 }
 function protect(source,tid){
@@ -728,9 +748,11 @@ function protect(source,tid){
 }
 function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
- const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);return s;
+ const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);
+ if(reviewCargo(s)){s.cargoReview=s.cargoReview.filter(x=>x!==tid);if(!s.cargoReview.length||weight(s)<=s.gear.capacity)delete s.cargoReview;}
+ return s;
 }
-const api=Object.freeze({cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({estimateTotal,loadoutLimit,reviewCargo,acceptCargo,returnPlan,cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
