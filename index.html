@@ -438,10 +438,9 @@ function normalizeSave(x){
  if(!Number.isSafeInteger(x.seq)||x.seq<=maxUid)x.seq=maxUid+1;
  return x
 }
-function validateSaveFile(x){
- if(!validSave(x))throw new Error('セーブデータの形式が違います。元の財宝商会のJSONを指定してください。');
+function validateMerchantSave(x){
+ if(!validSave(x)||Array.isArray(x.disc))throw new Error('セーブデータの形式が違います。元の財宝商会のJSONを指定してください。');
  if(x.inv.length>250000)throw new Error('安全上、25万点を超える所持品は取り込めません。');
- if(x.choiceRun!=null&&(typeof window==='undefined'||!window.TreasureChoiceSession?.valid(x.choiceRun,window.TreasureChoiceCatalogItem||item)||window.TreasureChoiceSession.active(x.choiceRun)&&(!x.choiceRun.riskUids.every(uid=>x.inv.some(row=>row.uid===uid))||x.exploreRun?.status==='playing')))throw new Error('新探索の途中記録が不正です。');
  if(!/^\d+$/.test(x.cash)||x.cash.length>120)throw new Error('所持金データが不正です。');
  const uids=new Set();
  for(let i=0;i<x.inv.length;i++){
@@ -456,6 +455,13 @@ function validateSaveFile(x){
  for(const [id,d] of Object.entries(x.disc)){
   if(!ITEM_BY_ID.has(id)||!d||!Number.isInteger(d.best)||d.best<0||d.best>=QNAME.length||!Number.isSafeInteger(d.qty)||d.qty<1)throw new Error('図鑑に不正または未登録の財宝が含まれています：'+id.slice(0,50));
  }
+ // Normal boot validates core assets but preserves corrupt raid records for explicit repair.
+ if(x._saveRev!==undefined&&(!Number.isSafeInteger(x._saveRev)||x._saveRev<0||x._saveRev>=Number.MAX_SAFE_INTEGER-1))throw Error('保存リビジョンが不正です。');
+ return x;
+}
+function validateSaveFile(x){
+ validateMerchantSave(x);
+ if(x.choiceRun!=null&&(typeof window==='undefined'||!window.TreasureChoiceSession?.valid(x.choiceRun,window.TreasureChoiceCatalogItem||item)||window.TreasureChoiceSession.active(x.choiceRun)&&(!x.choiceRun.riskUids.every(uid=>x.inv.some(row=>row.uid===uid))||x.exploreRun?.status==='playing')))throw new Error('新探索の途中記録が不正です。');
  if(x.arcadeFreeDay!==undefined&&(typeof x.arcadeFreeDay!=='string'||(x.arcadeFreeDay!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(x.arcadeFreeDay))))throw new Error('無料抽選の記録が不正です。');
  if(x.arcadeSlotPending!==undefined&&x.arcadeSlotPending!==null&&!arcadeValidPending(x.arcadeSlotPending))throw new Error('スロットの途中記録が不正です。');
  if(x.arcadeLastResult!==undefined&&x.arcadeLastResult!==null&&!arcadeLastResultValid(x.arcadeLastResult))throw new Error('遊技場の前回の結果が不正です。');
@@ -476,7 +482,7 @@ function validateSaveFile(x){
 }
 function metaFrom(x){const {inv,...meta}=x;return {...meta,__split:2,_inventoryCount:inv.length}}
 function combineSplit(meta,inv){
- if(!meta)return null;
+ if(!meta){if(Array.isArray(inv)&&inv.length)throw Error('分割セーブのメタデータがなく所持品だけ残っています。');return null;}
  if(meta.__split!==2||!Array.isArray(inv)||meta._inventoryCount!==inv.length)throw new Error('分割セーブの件数が一致しません。自動上書きを停止しました。');
  const full={...meta,inv};delete full.__split;delete full._inventoryCount;
  if(!validSave(full))throw new Error('保存されたメタデータが壊れています。');
@@ -527,7 +533,7 @@ async function exportStoredSave(backup=false){
 }
 function writeFullDB(db,data,{previous=null,expectedRev=null}={}){
  return dbTransaction(db,[DB_META,DB_ITEMS,DB_BACKUP],(tx,m,current,fail)=>{
-  if((expectedRev===null&&current)||(expectedRev!==null&&Number(current?._saveRev||0)!==expectedRev))fail('save conflict');
+  if((expectedRev===null&&current)||(expectedRev!==null&&(!current||Number(current._saveRev||0)!==expectedRev)))fail('save conflict');
   if(previous)tx.objectStore(DB_BACKUP).put(previous,'before-replacement');
   const inventory=tx.objectStore(DB_ITEMS);inventory.clear();
   for(const row of data.inv)inventory.put(row,row.uid);
@@ -557,7 +563,8 @@ function renderStorageGate(){
  main.innerHTML='<section class="panel storage-gate"><h1>💾 '+(blocked?'セーブデータの確認が必要':'セーブを確認しています')+'</h1><p class="small">'+(blocked?'安全のためデータを上書きせず操作を停止しました。':'保存の完了を待っています。')+'</p>'+(storageError?'<p class="small">'+esc(storageError)+'</p>':'')+(blocked?'<div class="btns"><button class="btn primary" id="retryStorage">再試行</button>'+((storageMode==='unsaved'||storageHasLoaded)?'<button class="btn" id="exportSave">メモリ上のセーブを書き出す</button>':'')+'<button class="btn" id="exportCommitted">最後に確定したDB保存を書き出す</button><button class="btn" id="exportReplacementBackup">前回入替前のバックアップを書き出す</button></div><p class="small">Safariのサイトデータは削除しないでください。元の端末で再確認してください。</p>':'')+'</section>'
 }
 async function bootStorage(){
- if(storageReplacing||actionPersisting||storageSaving)return;
+ if(bootStorage.running||storageReplacing||actionPersisting||storageSaving)return;
+ bootStorage.running=true;try{
  storageReady=false;storageMode='opening';storageError='';renderStorageGate();
  const legacy=legacySave();let db;
  try{
@@ -567,27 +574,29 @@ async function bootStorage(){
   if(split)chosen=split;
   if(validSave(old)&&(!chosen||Number(old._saveRev||0)>Number(chosen._saveRev||0))){chosen=old;requireFull=true}
   if(legacy.data&&(!chosen||Number(legacy.data._saveRev||0)>Number(chosen._saveRev||0))){chosen=legacy.data;requireFull=true}
-  if(!chosen&&(legacy.pointer||legacy.error||storageHasLoaded))throw Error('既存の保存を確認できません。空データで上書きせず停止しました。');
+  if(!chosen&&(legacy.pointer||legacy.error||old!=null||storageHasLoaded))throw Error('既存の保存を確認できません。空データで上書きせず停止しました。');
   if(!chosen){chosen=initial();requireFull=true}
-  const next=normalizeSave(chosen);
+  const next=normalizeSave(validateMerchantSave(chosen));
   if(requireFull)await writeFullDB(db,next,{expectedRev:split?split._saveRev:null});
   state=next;
-  saveDB=db;lastCommittedRev=state._saveRev||0;storageMode='indexeddb';dirtyItems.clear();deletedItems.clear();storageDirty=false;storePointer(lastCommittedRev)
+  if(saveDB&&saveDB!==db)saveDB.close();saveDB=db;lastCommittedRev=state._saveRev||0;storageMode='indexeddb';dirtyItems.clear();deletedItems.clear();storageDirty=false;storePointer(lastCommittedRev)
  }catch(e){
   storageError=e?.message||String(e);
   // A failed DB read/open is not proof of an empty account. Only use local mode when IndexedDB is explicitly unavailable.
   if(db||window.indexedDB||legacy.pointer||legacy.error||storageHasLoaded){if(db&&db!==saveDB)db.close();storageMode='blocked';renderStorageGate();return}
-  state=legacy.data?normalizeSave(legacy.data):initial();storageMode='local';
+  try{state=legacy.data?normalizeSave(validateMerchantSave(legacy.data)):initial();lastCommittedRev=state._saveRev||0;storageMode='local'}catch(error){storageError=error?.message||String(error);storageMode='blocked';renderStorageGate();return}
  }
- window.explorationResetRuntime?.();if(typeof arcadeResetRuntime==='function')arcadeResetRuntime();
+ try{window.explorationResetRuntime?.();if(typeof arcadeResetRuntime==='function')arcadeResetRuntime();
  if(typeof selected!=='undefined')selected.clear();pullModal=null;detailModal=null;
  lastPull=state.lastGacha?state.lastGacha.items.map(row=>({it:item(row.id),q:row.q})):[];
  arcadeResult=state.arcadeLastResult||null;
  if(state.gachaReveal){active='draw';gachaSelectedType=state.lastGacha.type;pullModal=gachaResumableModal();detailModal=null}
  storageHasLoaded=true;storageReady=true;render()
+ }catch(e){storageHasLoaded=true;storageReady=false;storageMode='blocked';storageError='保存は読み込み済みですが画面の初期化に失敗しました：'+(e?.message||String(e));renderStorageGate()}
+ }finally{bootStorage.running=false}
 }
 function saveLegacy(){
- try{localStorage.setItem(STORAGE,JSON.stringify(state));return true}
+ try{localStorage.setItem(STORAGE,JSON.stringify(state));lastCommittedRev=state._saveRev||0;return true}
  catch(e){storageMode='unsaved';storageReady=false;storageError='保存領域の容量不足などにより書き込めません。セーブを消さずに書き出し・再試行してください。';renderStorageGate();return false}
 }
 async function flushDB(){
@@ -648,23 +657,33 @@ function downloadSave(value,filename){
 }
 async function replaceGameState(candidate,reason){
  if(!storageReady||storageReplacing||actionPersisting)return false;
- const previous=JSON.parse(JSON.stringify(state));storageReplacing=true;storageReady=false;storageError='';renderStorageGate();
+ const previous=JSON.parse(JSON.stringify(state));let committed=false,next=null;storageReplacing=true;storageReady=false;storageError='';renderStorageGate();
  try{
   // Preserve a user-accessible backup before attempting the atomic replacement.
   downloadSave(previous,'treasure-before-'+reason+'-'+Date.now()+'.json');
   while(storageSaving)await new Promise(r=>setTimeout(r,12));
   if(!['indexeddb','local'].includes(storageMode))throw Error('保存が停止中です。先に保存を復旧してください。');
-  const next=validateSaveFile(candidate);next._saveRev=Math.max(lastCommittedRev,Number(previous._saveRev||0),Number(next._saveRev||0))+1;next._savedAt=Date.now();
+  next=validateSaveFile(JSON.parse(JSON.stringify(candidate)));next._saveRev=Math.max(lastCommittedRev,Number(previous._saveRev||0),Number(next._saveRev||0))+1;next._savedAt=Date.now();
   if(storageMode==='indexeddb'){
    await writeFullDB(saveDB,next,{previous,expectedRev:lastCommittedRev});
-   lastCommittedRev=next._saveRev;storePointer(lastCommittedRev)
+   committed=true;state=next;lastCommittedRev=next._saveRev;storePointer(lastCommittedRev)
   }else{
    // localStorage.setItem replaces the previous payload atomically or throws on quota failure.
-   localStorage.setItem(STORAGE,JSON.stringify(next))
+   localStorage.setItem(STORAGE,JSON.stringify(next));committed=true;state=next;lastCommittedRev=next._saveRev
   }
-  state=next;window.explorationResetRuntime?.();if(typeof arcadeResetRuntime==='function')arcadeResetRuntime();dirtyItems.clear();deletedItems.clear();storageDirty=false;selected.clear();arcadeSelected.clear();arcadeResult=state.arcadeLastResult||null;lastPull=state.lastGacha?state.lastGacha.items.map(row=>({it:item(row.id),q:row.q})):[];pullModal=gachaResumableModal();detailModal=null;
+  state=next;dirtyItems.clear();deletedItems.clear();storageDirty=false;window.explorationResetRuntime?.();if(typeof arcadeResetRuntime==='function')arcadeResetRuntime();selected.clear();arcadeSelected.clear();arcadeResult=state.arcadeLastResult||null;lastPull=state.lastGacha?state.lastGacha.items.map(row=>({it:item(row.id),q:row.q})):[];pullModal=gachaResumableModal();detailModal=null;
   active=state.gachaReveal?'draw':'home';if(state.gachaReveal)gachaSelectedType=state.lastGacha.type;storageReplacing=false;storageHasLoaded=true;storageReady=true;render();toast(reason==='restore'?'セーブを復元しました':reason==='choice-recovery'?'異常な探索記録を復旧しました':'データを初期化しました');return true
- }catch(e){storageError='入替を中止しました：'+(e?.message||String(e));state=previous;storageReplacing=false;if(storageError.includes('別のタブ')||storageMode==='blocked'){storageMode='blocked';storageReady=false;renderStorageGate()}else if(storageMode==='unsaved'){storageReady=false;renderStorageGate()}else{storageReady=true;render()}toast('入替に失敗しました。保存内容を確認してください');return false}
+  }catch(e){
+  storageReplacing=false;
+  if(committed){
+   // The durable transaction is final. UI errors may not revive old assets.
+   state=next;lastCommittedRev=next._saveRev;dirtyItems.clear();deletedItems.clear();storageDirty=false;storageHasLoaded=true;storageReady=false;storageMode='blocked';
+   storageError='保存の入替は完了しましたが画面の更新に失敗しました。再読み込みしてください：'+(e?.message||String(e));renderStorageGate();return true;
+  }
+  storageError='入替を中止しました：'+(e?.message||String(e));state=previous;
+  if(storageError.includes('別のタブ')||storageMode==='blocked'){storageMode='blocked';storageReady=false;renderStorageGate()}else if(storageMode==='unsaved'){storageReady=false;renderStorageGate()}else{storageReady=true;if(storageDirty&&typeof flushDB==='function')void flushDB();render()}
+  toast('入替に失敗しました。保存内容を確認してください');return false
+ }
 }
 async function importSaveFile(file){
  if(!storageReady||storageReplacing||actionPersisting||!file)return;
@@ -679,16 +698,24 @@ async function importSaveFile(file){
  }catch(e){storageError='復元できませんでした：'+(e?.message||String(e));toast(storageError);if(storageReady&&active==='settings')render()}
 }
 async function retryStorage(){
+ if(retryStorage.running||storageMode==='opening'||storageReplacing||storageSaving||actionPersisting)return;
+ retryStorage.running=true;try{
  if(storageMode==='unsaved'){
-  const tmp=state;storageMode='opening';renderStorageGate();
-  try{const db=saveDB||await openSaveDB(),current=await readSplitDB(db);
+  const tmp=state;storageMode='opening';renderStorageGate();let committed=false;
+  try{
+   if(!saveDB&&typeof window!=='undefined'&&!window.indexedDB){
+    const old=legacySave();if(old.pointer||old.error||Number(old.data?._saveRev||0)!==lastCommittedRev)throw Error('別のタブの保存変更を検出しました。');
+    localStorage.setItem(STORAGE,JSON.stringify(tmp));committed=true;lastCommittedRev=tmp._saveRev||0;dirtyItems.clear();deletedItems.clear();storageDirty=false;storageMode='local';storageError='';storageHasLoaded=true;storageReady=true;render();return;
+   }
+   const db=saveDB||await openSaveDB(),current=await readSplitDB(db);
    // Never adopt a newly observed revision as the write lease for older in-memory data.
    const expected=saveDB?lastCommittedRev:null;
    if(current&&(expected===null||Number(current._saveRev||0)!==expected)||!current&&expected!==null)throw Error('別のタブの保存変更を検出しました。現在のメモリを上書きせず書き出してください。');
-   await writeFullDB(db,tmp,{expectedRev:expected});
+   await writeFullDB(db,tmp,{expectedRev:expected});committed=true;
    saveDB=db;lastCommittedRev=tmp._saveRev||0;dirtyItems.clear();deletedItems.clear();storageDirty=false;storageMode='indexeddb';storageError='';storePointer(lastCommittedRev);storageHasLoaded=true;storageReady=true;render()
-  }catch(e){storageMode='unsaved';storageError=e?.message||String(e);renderStorageGate()}
+  }catch(e){storageMode=committed?'blocked':'unsaved';storageReady=false;storageError=e?.message||String(e);renderStorageGate()}
  }else await bootStorage()
+ }finally{retryStorage.running=false}
 }
 function syncTickets(at=Date.now()){
  if(!Number.isFinite(state.ticketTime)||state.ticketTime>at){state.ticketTime=at;return false}
