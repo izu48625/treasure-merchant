@@ -4286,10 +4286,12 @@ function choiceLoadout(){
 function choiceBegin(seed){
  const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
  const risk=[...equippedUids(),...choiceExtras().selected];if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
- if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点は死亡時に失います。出撃しますか？')))return;
+ const gear=choiceLoadout();if(window.TreasureChoiceCore.loadoutLimit(gear)){toast('装備重量が積載限界（150%）以上です。装備を軽くしてください。');return;}
+ const riskValue=risk.reduce((sum,uid)=>{const row=state.inv.find(x=>x.uid===uid);return sum+(row?Math.round(item(row.id).base*QM[row.q]/1000*(row.replica?.45:1)):0)},0);
+ if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点（基準評価額 '+riskValue.toLocaleString()+'G）は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
- const c=S.begin(state.choiceRun,id,seed,choiceLoadout(),risk,true,true,true,true,true,4);
- if(!c)return;c.catalogVersion=1;
+ const c=S.begin(state.choiceRun,id,seed,gear,risk,true,true,true,true,true,5);
+ if(!c)return;c.catalogVersion=1;c.gearRiskValue=riskValue;
  if(!S.valid(c,choiceCatalogItem))return;
  state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
 }
@@ -4316,7 +4318,7 @@ function choiceAppraise(rev){
  state.choiceRun=result.checkpoint;saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点'+(EQUIP_SLOTS.some(slot=>gearItem(slot)?.entry.replica)?' ／ 複製品あり：増分性能60%、対装甲・専用道具の固有効果なし':'')+' ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,gear:choiceLoadout,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点'+(EQUIP_SLOTS.some(slot=>gearItem(slot)?.entry.replica)?' ／ 複製品あり：増分性能60%、対装甲・専用道具の固有効果なし':'')+' ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){
