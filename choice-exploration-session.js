@@ -88,7 +88,8 @@ function validate(c,lookup){
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(s.cargoReview!==undefined&&(s.cargoDecision!==1||s.status!=='playing'||!Array.isArray(s.cargoReview)||!s.cargoReview.length||!unique(s.cargoReview)||!s.cargoReview.every(t=>s.loot.some(x=>x.tid===t))||Core.weight(s)<=s.gear.capacity))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
- if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
+ if(s.last?.playerText!==undefined&&(typeof s.last.playerText!=='string'||s.last.playerText.length>300))return false;
+  if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
  if(s.status==='playing')return s.recovered===undefined&&s.forfeited===undefined&&s.abandoned===undefined;
  if(!Array.isArray(s.recovered)||!Array.isArray(s.forfeited))return false;
  const want=s.loot.filter(x=>s.status==='escaped'||s.safe.includes(x.tid));
