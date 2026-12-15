@@ -632,6 +632,8 @@ function reward(s,catalog,bonus=0,table,profile=null){
 }
 function encounter(s){if(s.enemy)return;if(s.tactics)s.tactics.observed=0;const r=rng(s),d=depth(s);s.enemy=r<.6-d*.12?{kind:'巡回型',penalty:0}:r<.9-d*.07?{kind:'追跡型',penalty:10}:{kind:'重装型',penalty:18}}
 function log(s,text){s.log.push({turn:s.turns,text});if(s.log.length>40)s.log.shift()}
+function recordAction(s,action,outcome,p,cost){s.last={action,outcome,p,cost};if(s.cargoDecision===1)s.last.playerText=s.log[s.log.length-1].text;}
+function actionFeedback(s){const rows=s.log.filter(x=>x.turn===s.turns);const player=s.last?.playerText||rows[0]?.text||'';const i=rows.findIndex(x=>x.text===player);return {player,context:rows.slice(i<0?0:i+1).map(x=>x.text)}}
 function hurt(s,n){s.hp=Math.max(0,s.hp-damage(s,n))}
 function finish(s,status){
  s.status=status;s.enemy=null;if(s.tactics)s.tactics.observed=0;
@@ -643,14 +645,14 @@ function step(source,action,catalog=[]){
  const s=JSON.parse(JSON.stringify(source));
  if(p.mapTarget){
   const old=depth(s),t=p.mapTarget;s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(t.depth>old?6:3)+cargoState(s).moveFatigue,0,100);s.world.depth=t.depth;s.world.positions[t.depth]=t.room;if(t.depth>old)s.alert=clamp(s.alert+(mapTier(s)>=2?2:4),0,100);
-  log(s,'地図の近道：'+DEPTH[t.depth].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
+  log(s,'地図の近道：'+DEPTH[t.depth].name+'・'+site(s).name+'へ移動'+(s.remaining===0?'／時間切れ・緊急撤退へ':''));recordAction(s,action,1,100,p.cost);npcAdvance(s,catalog);environmentAdvance(source,s);return s;
  }
  if(['move','deeper','back'].includes(action)){
   const old=depth(s);s.turns++;s.remaining-=p.cost;s.fatigue=clamp(s.fatigue+(action==='deeper'?(p.descent?.fatigue??6):3)+cargoState(s).moveFatigue,0,100);
   if(action==='move')s.world.positions[old]=(s.world.positions[old]+1)%s.world.layers[old].length;
   else s.world.depth+=action==='deeper'?1:-1;
   if(action==='deeper')s.alert=clamp(s.alert+(p.descent?.alert??4),0,100);
-  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(p.descent&&!p.descent.prepared?'／未調査の経路で警戒・疲労が増加':'')+(s.remaining===0?'／時間切れ・緊急撤退へ':''));s.last={action,outcome:1,p:100,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);return s;
+  log(s,DEPTH[depth(s)].name+'・'+site(s).name+'へ移動'+(p.descent&&!p.descent.prepared?'／未調査の経路で警戒・疲労が増加':'')+(s.remaining===0?'／時間切れ・緊急撤退へ':''));recordAction(s,action,1,100,p.cost);npcAdvance(s,catalog);environmentAdvance(source,s);return s;
  }
  const roll=rng(s)*100;let cursor=0,outcome=4;
  for(let i=0;i<p.odds.length;i++){cursor+=p.odds[i];if(roll<cursor){outcome=i;break}}
@@ -734,7 +736,7 @@ function step(source,action,catalog=[]){
  s.alert=clamp(s.alert,0,100);s.fatigue=clamp(s.fatigue,0,100);
  if(s.hp===0)finish(s,'lost');
  if(oldTime>0&&s.remaining===0&&s.status==='playing')msg+='／時間切れ・緊急撤退へ';
- log(s,label+'：'+msg);s.last={action,outcome,p:p.p,cost:p.cost};npcAdvance(s,catalog);environmentAdvance(source,s);
+ log(s,label+'：'+msg);recordAction(s,action,outcome,p.p,p.cost);npcAdvance(s,catalog);environmentAdvance(source,s);
  if(s.cargoDecision===1&&s.status==='playing'&&weight(s)>s.gear.capacity){const added=s.loot.filter(x=>x.tid>=source.nextTid).map(x=>x.tid);if(added.length)s.cargoReview=added;}
  return s;
 }
@@ -752,7 +754,7 @@ function discard(source,tid){
  if(reviewCargo(s)){s.cargoReview=s.cargoReview.filter(x=>x!==tid);if(!s.cargoReview.length||weight(s)<=s.gear.capacity)delete s.cargoReview;}
  return s;
 }
-const api=Object.freeze({estimateTotal,loadoutLimit,reviewCargo,acceptCargo,returnPlan,cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({actionFeedback,estimateTotal,loadoutLimit,reviewCargo,acceptCargo,returnPlan,cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
