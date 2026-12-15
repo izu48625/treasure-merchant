@@ -4287,7 +4287,7 @@ function choiceBegin(seed){
  const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
  const risk=[...equippedUids(),...choiceExtras().selected];if(duplicateEquipmentUid(state.exploreEquip)||risk.some(uid=>state.inv.find(x=>x.uid===uid)?.locked)){if(typeof window.alert==='function')window.alert('重複装備または保護中の装備を外してください。');return;}
  const gear=choiceLoadout();if(window.TreasureChoiceCore.loadoutLimit(gear)){toast('装備重量が積載限界（150%）以上です。装備を軽くしてください。');return;}
- const riskValue=risk.reduce((sum,uid)=>{const row=state.inv.find(x=>x.uid===uid);return sum+(row?Math.round(item(row.id).base*QM[row.q]/1000*(row.replica?.45:1)):0)},0);
+ const riskValue=risk.reduce((sum,uid)=>{const row=state.inv.find(x=>x.uid===uid);return sum+(row?Math.round(item(row.id).base*window.TreasureChoiceCore.QUALITY_FACTORS[row.q]*(row.replica?.45:1)):0)},0);
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点（基準評価額 '+riskValue.toLocaleString()+'G）は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
  const c=S.begin(state.choiceRun,id,seed,gear,risk,true,true,true,true,true,5);
