@@ -191,6 +191,7 @@ button,select{touch-action:manipulation}button:disabled{opacity:.55;cursor:not-a
 .merchant-growth{border-block:1px solid #8c7650;margin:10px 0;padding:10px 4px;color:inherit}
 .merchant-growth-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .merchant-growth-track{display:flex;gap:4px;margin:8px 0}.merchant-growth-track i{flex:1;height:5px;background:#3d4147}.merchant-growth-track i.reached{background:#d7ae61}
+.shop-entry{border-bottom:1px solid #665b46;padding:12px 4px}.shop-entry-info{display:flex;align-items:center;gap:12px}.shop-entry-info img{width:56px;height:56px;object-fit:contain}.shop-entry-info p{margin:4px 0}.shop-entry .btn{min-height:44px;width:100%;margin-top:8px}
 .merchant-growth .btn{min-height:44px;width:100%;margin:4px 0}.merchant-growth p{margin:5px 0}
 .home-asset-hero .money{font-size:clamp(26px,6vw,37px);margin:0 0 4px}
 .home-asset-breakdown{display:flex;gap:5px 16px;flex-wrap:wrap;font-size:12px;color:#d1dce6}
@@ -418,6 +419,7 @@ function normalizeSave(x){
    if(!Number.isSafeInteger(d.gachaQty)||d.gachaQty<0)d.gachaQty=0;
    if(!Number.isSafeInteger(d.replicaQty)||d.replicaQty<0)d.replicaQty=0;
    if(!Number.isSafeInteger(d.exploreQty)||d.exploreQty<0)d.exploreQty=0;
+   if(!Number.isSafeInteger(d.shopQty)||d.shopQty<0)d.shopQty=0;
    if(!Number.isInteger(d.qualityMask)||d.qualityMask<0||d.qualityMask>15){d.qualityMask=Number.isInteger(d.best)&&d.best>=0&&d.best<4?1<<d.best:0;d.qualityHistoryPartial=true;}
    if(typeof d.qualityHistoryPartial!=='boolean')d.qualityHistoryPartial=false;
    if(!Number.isSafeInteger(d.firstObt)||d.firstObt<=0)d.firstObt=null;
@@ -475,10 +477,10 @@ function validateMerchantSave(x){
  if(x.marketV4!==undefined&&x.marketV4!==null&&!marketValidV4(x.marketV4))throw new Error('将来の相場予定データが不正です。');
  if(x.favorites!==undefined&&(!Array.isArray(x.favorites)||x.favorites.length>100||x.favorites.some(id=>typeof id!=='string'||!ITEM_BY_ID.has(id)||!x.disc[id])))throw new Error('お気に入りのデータ形式が不正です。');
  for(const d of Object.values(x.disc)){
-  for(const k of ['legacyQty','gachaQty','replicaQty','exploreQty'])if(d[k]!==undefined&&(!Number.isSafeInteger(d[k])||d[k]<0))throw new Error('図鑑の収集回数が不正です：'+k);
+  for(const k of ['legacyQty','gachaQty','replicaQty','exploreQty','shopQty'])if(d[k]!==undefined&&(!Number.isSafeInteger(d[k])||d[k]<0))throw new Error('図鑑の収集回数が不正です：'+k);
   if(d.qualityMask!==undefined&&(!Number.isInteger(d.qualityMask)||d.qualityMask<0||d.qualityMask>15||(d.qualityMask&(1<<d.best))===0))throw new Error('品質別発見記録が不正です。');
   if(d.qualityHistoryPartial!==undefined&&typeof d.qualityHistoryPartial!=='boolean')throw new Error('品質履歴フラグが不正です。');
-  if(['legacyQty','gachaQty','replicaQty'].every(k=>d[k]!==undefined)&&d.legacyQty+d.gachaQty+d.replicaQty+(d.exploreQty||0)!==d.qty)throw new Error('累計入手数と内訳が一致しません。');
+  if(['legacyQty','gachaQty','replicaQty'].every(k=>d[k]!==undefined)&&d.legacyQty+d.gachaQty+d.replicaQty+(d.exploreQty||0)+(d.shopQty||0)!==d.qty)throw new Error('累計入手数と内訳が一致しません。');
   for(const k of ['firstObt','lastObt'])if(d[k]!==undefined&&d[k]!==null&&(!Number.isSafeInteger(d[k])||d[k]<=0))throw new Error('図鑑の日時形式が不正です：'+k);
  }
  return x;
@@ -1002,7 +1004,7 @@ function receive(it,q,replica=false,source='gacha'){
  if(d.replicaQty===undefined)d.replicaQty=0;
  if(d.qualityMask===undefined){d.qualityMask=d.best>=0?1<<d.best:0;d.qualityHistoryPartial=true;}
  d.qualityMask|=1<<q;d.best=Math.max(d.best,q);d.qty++;
- if(replica)d.replicaQty++;else if(source==='explore')d.exploreQty=(d.exploreQty||0)+1;else d.gachaQty++;
+ if(replica)d.replicaQty++;else if(source==='explore')d.exploreQty=(d.exploreQty||0)+1;else if(source==='shop')d.shopQty=(d.shopQty||0)+1;else d.gachaQty++;
  d.lastObt=stamp;state.disc[it.id]=d;return x
 }
 function gacha(type,count,mode){
@@ -1059,6 +1061,7 @@ function collectionDetailHTML(id){
  `<div>初回入手<b>${collectionDate(d.firstObt)}</b></div><div>最後の入手<b>${collectionDate(d.lastObt)}</b></div>`+
  `<div>R4.2以降のガチャ獲得<b>${(d.gachaQty||0).toLocaleString('ja-JP')}個</b></div><div>R4.2以降の複製獲得<b>${(d.replicaQty||0).toLocaleString('ja-JP')}個</b></div>`+
  `<div>発見済みの品質<b>${QNAME.filter((q,i)=>(d.qualityMask||0)&(1<<i)).join(' / ')||'記録なし'}</b></div><div>過去の最高品質<b>${QNAME[d.best]}</b></div></div>`+
+ `<div>ショップ購入<b>${(d.shopQty||0).toLocaleString('ja-JP')}個</b></div>`+
  (d.legacyQty?`<p class='tiny'>過去に獲得した ${d.legacyQty.toLocaleString('ja-JP')}個はガチャ／複製の内訳・初回日時が未記録です。</p>`:'')+
  (d.qualityHistoryPartial?`<p class='tiny'>旧データの品質履歴は当時の最高品質のみ確認可能。その他の品質はR4.2導入後の獲得分を記録します。</p>`:'')+
  `</section><div class='modal-actions'><button class='btn' data-favorite-id='${esc(id)}'>${state.favorites.includes(id)?'★ お気に入り解除':'☆ お気に入り登録'}</button></div>`;
@@ -1194,17 +1197,57 @@ function merchantGrowthHTML(){
  const title='<section class="merchant-growth"><div class="merchant-growth-heading"><strong>商会 Lv.'+level+'　'+names[level-1]+'</strong><span>'+level+' / 5</span></div><div class="merchant-growth-track" aria-hidden="true">'+[1,2,3,4,5].map(n=>'<i class="'+(n<=level?'reached':'')+'"></i>').join('')+'</div>';
  if(!quote)return title+'<p class="small">最高レベルに到達しました。</p></section>';
  const blocked=merchantUpgradeBlocked();
- return title+'<p class="small">次の投資 '+format(quote.fee)+' ／ 再起用に '+format(quote.reserve)+' を確保</p><button class="btn" data-merchant-upgrade="'+level+'" '+(blocked||!quote.affordable?'disabled':'')+'>Lv.'+quote.next+' に拡張</button><p class="tiny">'+(blocked?'探索・鑑定・抽選を完了してください。':!quote.affordable?'投資には再起資金を含む現金が必要です。':'死亡しても商会レベルは失われません。')+' 現段階は成長記録のみ（施設効果は未実装）。</p></section>';
+ return title+'<p class="small">次の投資 '+format(quote.fee)+' ／ 再起用に '+format(quote.reserve)+' を確保</p><button class="btn" data-merchant-upgrade="'+level+'" '+(blocked||!quote.affordable?'disabled':'')+'>Lv.'+quote.next+' に拡張</button><p class="tiny">'+(blocked?'探索・鑑定・抽選を完了してください。':!quote.affordable?'投資には再起資金を含む現金が必要です。':'死亡しても商会レベルは失われません。')+' Lv.2・3で装備店の商品が増えます。Lv.4・5の追加施設は未実装です。</p></section>';
 }
 function merchantUpgrade(expectedLevel){
  if(!storageReady||storageReplacing||actionPersisting||merchantUpgradeBlocked())return;
  const q=merchantUpgradeQuote(state,expectedLevel,merchantUpgradeReserve(state));
  if(!q||!q.affordable)return;
- if(typeof window.confirm!=='function'||!window.confirm('商会 Lv.'+q.next+' へ拡張しますか？\n費用 '+format(q.fee)+'\n残る現金 '+format(q.cashAfter)+'\n投資は取り消せません。現在はレベル記録のみで、施設効果は未実装です。'))return;
+ if(typeof window.confirm!=='function'||!window.confirm('商会 Lv.'+q.next+' へ拡張しますか？\n費用 '+format(q.fee)+'\n残る現金 '+format(q.cashAfter)+'\n投資は取り消せません。Lv.2・3で装備店の商品が増えます。Lv.4・5の追加施設は未実装です。'))return;
  const next=merchantUpgradeQuote(state,expectedLevel,merchantUpgradeReserve(state));
  if(!next||!next.affordable||!storageReady||storageReplacing||actionPersisting||merchantUpgradeBlocked())return;
  state.cash=next.cashAfter.toString();state.merchantLevel=next.next;
  saveWithCommit(()=>{render();toast('商会 Lv.'+next.next+' に拡張しました！')});
+}
+// Explicit stock list: no exploration-only maps or Legendary/Mythic equipment.
+function equipmentShopStock(){
+ return [
+ ['ITM-00304',1,'戦闘','軽い武器'],['ITM-00305',1,'戦闘','打撃武器'],
+ ['ITM-00527',1,'隠密・生存','移動速度を補助'],['ITM-00008',1,'生存','撤退成功率を補助'],
+ ['ITM-00011',1,'探索','探索成功率・専用行動'],['ITM-00565',1,'探索','積載量を補助'],
+ ['ITM-00340',2,'戦闘','対装甲効果'],['ITM-00463',2,'生存','頭防具'],
+ ['ITM-00490',2,'生存','胴防具'],['ITM-00518',2,'生存','軽めの脚防具'],
+ ['ITM-00012',2,'探索・生存','撤退と探索を補助'],['ITM-00014',2,'探索','索敵を補助'],
+ ['ITM-00489',3,'戦闘・生存','重めの胴防具'],['ITM-00517',3,'戦闘・生存','脚防具'],
+ ['ITM-00566',3,'探索','大容量・重量増'],['ITM-00476',3,'生存','頭防具']
+ ].map(([id,level,role,hint])=>({id,level,role,hint}));
+}
+function equipmentShopQuote(x,id,expectedSeq){
+ const row=equipmentShopStock().find(r=>r.id===id),it=row&&item(id),level=x.merchantLevel??1;
+ if(!it||it.v2Only||!['N','C','R'].includes(it.rarity)||!Number.isInteger(level)||level<row.level||level>5||!Number.isSafeInteger(expectedSeq)||expectedSeq!==x.seq||expectedSeq<1||expectedSeq>=Number.MAX_SAFE_INTEGER||x.inv.length>=250000||x.inv.some(r=>r.uid===expectedSeq)||!/^\d{1,120}$/.test(x.cash)||typeof x.cash!=='string')return null;
+ const d=x.disc[id];if(d&&(!Number.isSafeInteger(d.qty)||d.qty>=Number.MAX_SAFE_INTEGER||!Number.isSafeInteger(d.shopQty??0)||(d.shopQty??0)>=Number.MAX_SAFE_INTEGER))return null;
+ // Standard quality. Fixed 3x base exceeds the current normal-quality market ceiling (1.4*1.008*1.75).
+ const fee=BigInt(it.base)*3n,balance=BigInt(x.cash);
+ return {it,row,fee,cashAfter:balance-fee,affordable:balance>=fee};
+}
+function equipmentShop(){
+ const level=state.merchantLevel??1,blocked=merchantUpgradeBlocked(),seq=state.seq;
+ return title('装備店','商会 Lv.'+level+' ／ 標準品質・固定価格')+'<p class="small">購入した装備は所持品に追加。装備して出撃すると死亡時に失います。希少財宝・探索専用地図は販売しません。</p><button class="btn" data-tab="home">商会へ戻る</button>'+(blocked?'<p class="small">探索・鑑定・抽選を完了してください。</p>':'')+
+ equipmentShopStock().map(r=>{
+  const it=item(r.id);if(!it)return '';
+  const q=equipmentShopQuote(state,r.id,seq),fee=BigInt(it.base)*3n,owned=state.inv.filter(x=>x.id===r.id).length;
+  return '<section class="shop-entry"><div class="shop-entry-info">'+img(it)+'<div><strong>'+esc(it.name)+'</strong> '+badge(it.rarity)+'<p class="tiny">'+esc(r.role)+' ／ '+esc(r.hint)+'</p><p class="tiny">所持 '+owned+'点 ／ Lv.'+r.level+' 解放</p></div></div><button class="btn" data-shop-buy="'+r.id+'" data-shop-seq="'+seq+'" '+(blocked||!q?.affordable?'disabled':'')+'>'+(level<r.level?'Lv.'+r.level+'で解放':format(fee)+' で購入')+'</button></section>';
+ }).join('');
+}
+function equipmentShopBuy(id,expectedSeq){
+ if(!storageReady||storageReplacing||actionPersisting||merchantUpgradeBlocked())return;
+ const q=equipmentShopQuote(state,id,expectedSeq);
+ if(!q||!q.affordable)return;
+ if(typeof window.confirm!=='function'||!window.confirm(q.it.name+'（標準品質）を '+format(q.fee)+' で購入しますか？\n残る現金 '+format(q.cashAfter)))return;
+ const next=equipmentShopQuote(state,id,expectedSeq);
+ if(!next||!next.affordable||!storageReady||storageReplacing||actionPersisting||merchantUpgradeBlocked())return;
+ state.cash=next.cashAfter.toString();receive(next.it,1,false,'shop');
+ saveWithCommit(()=>{render();toast(next.it.name+' を購入しました')});
 }
 function home(){
  const eventNow=event(),impact=forecast(6).slice().sort((a,b)=>Math.abs(b.pct)-Math.abs(a.pct))[0],ranking=mostValuableItems(3);
@@ -1214,6 +1257,7 @@ function home(){
   '<section class="hero home-asset-hero"><div class="label">現在の総資産</div><div class="money">'+short(total)+'</div>'+
   '<div class="home-asset-breakdown"><span>💰 現金 '+short(cash())+'</span><span>💎 財宝 '+short(goods)+'</span></div></section>'+
   merchantGrowthHTML()+
+  '<button class="btn" data-tab="shop">装備店へ ›</button>'+
   '<div class="home-pulse-grid">'+
   '<div><small>所持品</small><strong>'+state.inv.length.toLocaleString('ja-JP')+'点</strong></div>'+
   '<div><small>図鑑</small><strong>'+Object.keys(state.disc).length+' / '+ITEMS.length+'</strong></div>'+
@@ -1488,10 +1532,10 @@ const TM_NAV_SVG={
 };
 function tmNavIcon(id,fallback){return TM_NAV_SVG[id]||fallback}
 
-function render(){if(actionPersisting)return;if(!storageReady){renderStorageGate();return}if(marketAdvance())save();snapshot();recordAchievements();const content={home,explore:explorationScreen,draw,gallery,inventory,market,titles:titlesHTML,arcade,settings};document.getElementById('main').innerHTML=((active==='inventory'||active==='gallery')&&typeof tmCollectionTabs==='function'?tmCollectionTabs(active):'')+(content[active]||home)();document.getElementById('nav').innerHTML=tabs.map(([id,ico,name])=>`<button class="navbtn ${(id===active||(id==='inventory'&&active==='gallery'))?'active':''}" data-tab="${id}" aria-label="${name}" ${(id===active||(id==='inventory'&&active==='gallery'))?'aria-current="page"':''}><span class="symbol" aria-hidden="true">${tmNavIcon(id,ico)}</span><span>${name}</span></button>`).join('');renderOverlay();explorationAfterRender()}
+function render(){if(actionPersisting)return;if(!storageReady){renderStorageGate();return}if(marketAdvance())save();snapshot();recordAchievements();const content={home,shop:equipmentShop,explore:explorationScreen,draw,gallery,inventory,market,titles:titlesHTML,arcade,settings};document.getElementById('main').innerHTML=((active==='inventory'||active==='gallery')&&typeof tmCollectionTabs==='function'?tmCollectionTabs(active):'')+(content[active]||home)();document.getElementById('nav').innerHTML=tabs.map(([id,ico,name])=>`<button class="navbtn ${(id===active||(id==='inventory'&&active==='gallery'))?'active':''}" data-tab="${id}" aria-label="${name}" ${(id===active||(id==='inventory'&&active==='gallery'))?'aria-current="page"':''}><span class="symbol" aria-hidden="true">${tmNavIcon(id,ico)}</span><span>${name}</span></button>`).join('');renderOverlay();explorationAfterRender()}
 function selectDuplicates(){selected.clear();const ids=[...new Set(state.inv.map(x=>x.id))];for(const id of ids){const l=state.inv.filter(x=>x.id===id&&!x.locked&&!window.TreasureChoiceSession?.merchantReserved?.(state,x.uid));if(l.length<2)continue;const keep=l.reduce((a,b)=>a.q>b.q?a:b);for(const x of l)if(x.uid!==keep.uid)selected.add(x.uid)}render();toast(`${selected.size}点を選択`)}
 function selectBoom(){selected.clear();for(const x of state.inv){if(x.locked||window.TreasureChoiceSession?.merchantReserved?.(state,x.uid))continue;let it=item(x.id),base=BigInt(it.base)*BigInt(QM[x.q])/1000n*(x.replica?450n:1000n)/1000n;if(price(it,x.q,x.replica)*100n>=base*120n)selected.add(x.uid)}render();toast(`${selected.size}点を選択`)}
-function delegate(e){const t=e.target.closest('button,[data-detail],[data-detail-uid],[data-group]');if(actionPersisting)return;if(!storageReady&&t&&!['retryStorage','exportSave','exportCommitted','exportReplacementBackup'].includes(t.id))return;if(!t){if(e.target.closest('[data-close-overlay]'))closeOverlay();return}if(t.dataset.merchantUpgrade!==undefined){merchantUpgrade(Number(t.dataset.merchantUpgrade));return}if(t.dataset.overlayClose){closeOverlay();return}if(t.dataset.titleView){titleView=t.dataset.titleView==='wealth'?'wealth':'titles';render();return}if(t.dataset.richRegion){if(['world','japan'].includes(t.dataset.richRegion)){richRegion=t.dataset.richRegion;render()}return}if(t.dataset.explore){explorationAction(t);return}if(t.dataset.arcade){arcadeAction(t);return}if(t.dataset.gachaUi){if(typeof gachaUIOption==='function')gachaUIOption(t.dataset.gachaUi);return}if(t.dataset.favoriteId){toggleFavorite(t.dataset.favoriteId);return}if(t.dataset.more){if(t.dataset.more==='gallery')galleryPage++;else if(t.dataset.more==='inventory')inventoryPage++;else return;const y=window.scrollY;render();window.scrollTo(0,y);return}if(t.dataset.marketwindow){marketRange=Number(t.dataset.marketwindow)===168?168:48;marketGraphCursor=null;render();return}if(t.dataset.leagueClaim){return}if(t.dataset.titleCategory){titleCategory=t.dataset.titleCategory;render();return}if(t.dataset.claimTitle){claimTitle(t.dataset.claimTitle);return}if(t.dataset.titleId){const d=TITLE_DEFS.find(x=>x.id===t.dataset.titleId);if(d&&titleUnlocked(d)){state.activeTitle=d.id;save();render()}return}if(t.dataset.chart){if(['total','items','cash','daily'].includes(t.dataset.chart)){chartKind=t.dataset.chart;render()}return}if(t.dataset.marketgroup){if(['すべて',...GROUPS].includes(t.dataset.marketgroup)){marketGraphGroup=t.dataset.marketgroup;render()}return}if(t.dataset.inventoryFilters){inventoryFiltersOpen=!inventoryFiltersOpen;render();return}if(t.dataset.gachaType){if(['normal','era','modern','lux'].includes(t.dataset.gachaType)){gachaSelectedType=t.dataset.gachaType;render()}return}if(t.dataset.gachaQuick){gachaQuickMode=!gachaQuickMode;render();return}
+function delegate(e){const t=e.target.closest('button,[data-detail],[data-detail-uid],[data-group]');if(actionPersisting)return;if(!storageReady&&t&&!['retryStorage','exportSave','exportCommitted','exportReplacementBackup'].includes(t.id))return;if(!t){if(e.target.closest('[data-close-overlay]'))closeOverlay();return}if(t.dataset.shopBuy!==undefined){equipmentShopBuy(t.dataset.shopBuy,Number(t.dataset.shopSeq));return}if(t.dataset.merchantUpgrade!==undefined){merchantUpgrade(Number(t.dataset.merchantUpgrade));return}if(t.dataset.overlayClose){closeOverlay();return}if(t.dataset.titleView){titleView=t.dataset.titleView==='wealth'?'wealth':'titles';render();return}if(t.dataset.richRegion){if(['world','japan'].includes(t.dataset.richRegion)){richRegion=t.dataset.richRegion;render()}return}if(t.dataset.explore){explorationAction(t);return}if(t.dataset.arcade){arcadeAction(t);return}if(t.dataset.gachaUi){if(typeof gachaUIOption==='function')gachaUIOption(t.dataset.gachaUi);return}if(t.dataset.favoriteId){toggleFavorite(t.dataset.favoriteId);return}if(t.dataset.more){if(t.dataset.more==='gallery')galleryPage++;else if(t.dataset.more==='inventory')inventoryPage++;else return;const y=window.scrollY;render();window.scrollTo(0,y);return}if(t.dataset.marketwindow){marketRange=Number(t.dataset.marketwindow)===168?168:48;marketGraphCursor=null;render();return}if(t.dataset.leagueClaim){return}if(t.dataset.titleCategory){titleCategory=t.dataset.titleCategory;render();return}if(t.dataset.claimTitle){claimTitle(t.dataset.claimTitle);return}if(t.dataset.titleId){const d=TITLE_DEFS.find(x=>x.id===t.dataset.titleId);if(d&&titleUnlocked(d)){state.activeTitle=d.id;save();render()}return}if(t.dataset.chart){if(['total','items','cash','daily'].includes(t.dataset.chart)){chartKind=t.dataset.chart;render()}return}if(t.dataset.marketgroup){if(['すべて',...GROUPS].includes(t.dataset.marketgroup)){marketGraphGroup=t.dataset.marketgroup;render()}return}if(t.dataset.inventoryFilters){inventoryFiltersOpen=!inventoryFiltersOpen;render();return}if(t.dataset.gachaType){if(['normal','era','modern','lux'].includes(t.dataset.gachaType)){gachaSelectedType=t.dataset.gachaType;render()}return}if(t.dataset.gachaQuick){gachaQuickMode=!gachaQuickMode;render();return}
 if(t.dataset.gachaPreview!==undefined){
  const index=Number(t.dataset.gachaPreview);
  if(pullModal&&pullModal.step===lastPull.length&&Number.isInteger(index)&&index>=0&&index<lastPull.length){
