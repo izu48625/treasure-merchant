@@ -18,7 +18,7 @@ test('A05 boot does not fall back to empty or stale local data after DB read/ope
   return new Function('indexed','raw','fail','split','loaded','calls','db',`
    const window={indexedDB:indexed?{}:undefined,explorationResetRuntime:()=>calls.push('reset-runtime')};
    const STORAGE='save',localStorage={getItem:()=>raw};
-   const validSave=x=>!!(x&&x.v===1&&Array.isArray(x.inv)&&x.disc&&typeof x.cash==='string');
+   const validSave=x=>!!(x&&x.v===1&&Array.isArray(x.inv)&&x.disc&&typeof x.cash==='string'),validateMerchantSave=x=>x;
    const initial=()=>({v:1,inv:[],disc:{},cash:'5000'}),normalizeSave=x=>JSON.parse(JSON.stringify(x));
    let state={...initial(),cash:'9999'},storageReplacing=false,actionPersisting=false,storageSaving=false,storageReady=false,storageMode='opening',storageError='',storageHasLoaded=loaded,saveDB=null,lastCommittedRev=0;
    let lastPull=[],arcadeResult,pullModal,detailModal,active='home',gachaSelectedType,storageDirty=false;
