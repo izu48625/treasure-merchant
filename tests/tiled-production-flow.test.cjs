@@ -11440,3 +11440,19 @@ test('V2.15.1 production recovery requires an abnormal raid and confirmation',as
  assert.deepEqual(r.candidate.inv,state.inv);assert.equal(r.candidate.cash,state.cash);assert.deepEqual(r.candidate.disc,state.disc);
  assert.equal(state.choiceRun.run.status,'playing','no state mutation before durable replacement');
 });
+
+test('V2.16 production loadout pagination includes older inventory, rejects locked and duplicated UIDs, and saves changes',async()=>{
+ const {t,state,gameWindow}=await harness(()=>.23);
+ state.inv=Array.from({length:145},(_,i)=>({uid:i+1,id:'ITM-00457',q:1,locked:i===1}));
+ state.exploreEquip={weapon2:3};
+ const act=(type,data={})=>gameWindow.explorationAction({dataset:{explore:'choice-'+type,...data}});
+ act('open');assert.match(t.contents(),/出撃装備/);
+ act('gear-slot:weapon');assert.match(t.contents(),/候補 145点/);assert.match(t.contents(),/choice-equip:weapon:1"/);
+ act('equip:weapon:2');assert.equal(state.exploreEquip.weapon,undefined);
+ act('equip:weapon:3');assert.equal(state.exploreEquip.weapon,undefined);
+ for(let i=0;i<7;i++)act('gear-page-next');
+ assert.match(t.contents(),/8\/8ページ/);assert.match(t.contents(),/choice-equip:weapon:145"/);
+ act('equip:weapon:145');assert.equal(state.exploreEquip.weapon,145);
+ act('start');assert.ok(state.choiceRun.riskUids.includes(145));assert.ok(state.choiceRun.riskUids.includes(3));
+ act('equip:weapon:1');assert.equal(state.exploreEquip.weapon,145);
+});

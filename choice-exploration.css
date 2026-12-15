@@ -153,3 +153,13 @@
 .choice-minimal.env-patrol .choice-scene-art{filter:sepia(.25) saturate(1.3)}
 .choice-minimal.env-quiet .choice-scene-art{filter:brightness(1.18)}
 .choice-minimal .choice-scene-top{align-items:flex-start;gap:6px}.choice-minimal .choice-threat{margin-left:auto}
+
+/* V2.16: paged loadout list, separate context and compact odds legend. */
+.choice-gear-list{border-top:1px solid #a18d66;margin-top:10px;padding-top:8px}
+.choice-gear-list button,.choice-screen button[data-explore^="choice-gear-slot:"]{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.choice-screen button[data-explore^="choice-gear-slot:"][aria-expanded="true"]{border-color:#c7a567;background:#39352b;color:#f5e5c6}
+.choice-gear-list button small{font-size:12px;line-height:1.4}
+.choice-gear-list .choice-moves{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice-minimal .choice-odds-hint{font-size:11px;color:#b6c0bd;text-align:center;margin:0;line-height:1.2;flex-shrink:0}
+.choice-minimal .choice-scene-info .choice-context-log{font-size:11px;color:#c6cfc8;margin:4px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:480px) and (orientation:landscape){.choice-minimal .choice-odds-hint{grid-column:2;grid-row:3;align-self:start}.choice-minimal .choice-actions{padding-top:15px}}
