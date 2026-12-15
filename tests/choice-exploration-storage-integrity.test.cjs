@@ -32,7 +32,7 @@ const retry=html.slice(html.indexOf('async function retryStorage(){'),html.index
 test('retry uses the original revision lease, never a newly observed competing revision',async()=>{
  function harness(rev,current){
   const calls=[],db={};const env=new Function('db','calls','current','rev',`
-   let state={_saveRev:rev+1,inv:[]},storageMode='unsaved',saveDB=db,lastCommittedRev=rev,storageReady=false,storageError='',storageHasLoaded=false,storageDirty=true;
+   let state={_saveRev:rev+1,inv:[]},storageMode='unsaved',saveDB=db,lastCommittedRev=rev,storageReady=false,storageError='',storageHasLoaded=false,storageDirty=true,storageReplacing=false,storageSaving=false,actionPersisting=false;
    const dirtyItems=new Map([[1,{}]]),deletedItems=new Set([2]);
    const readSplitDB=async()=>current,writeFullDB=async(db,tmp,opts)=>calls.push(opts.expectedRev),storePointer=()=>{},render=()=>{},renderStorageGate=()=>{};
    ${retry}
