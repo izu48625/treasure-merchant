@@ -191,7 +191,7 @@ button,select{touch-action:manipulation}button:disabled{opacity:.55;cursor:not-a
 .merchant-growth{border-block:1px solid #8c7650;margin:10px 0;padding:10px 4px;color:inherit}
 .merchant-growth-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .merchant-growth-track{display:flex;gap:4px;margin:8px 0}.merchant-growth-track i{flex:1;height:5px;background:#3d4147}.merchant-growth-track i.reached{background:#d7ae61}
-.museum-goals{border:1px solid #665b46;border-radius:12px;padding:12px;margin:10px 0}.museum-goals summary{font-weight:bold;min-height:44px;display:flex;align-items:center;cursor:pointer}.museum-goal{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #665b46;padding:10px 0}.museum-goal div{min-width:0;display:grid;gap:3px}.museum-goal span,.museum-goal small{font-size:12px}.museum-goal .btn{min-height:44px;flex-shrink:0}
+.merchant-facility-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.merchant-facility-nav .btn{min-height:44px;white-space:normal}.museum-goals{border:1px solid #665b46;border-radius:12px;padding:12px;margin:10px 0}.museum-goals summary{font-weight:bold;min-height:44px;display:flex;align-items:center;cursor:pointer}.museum-goal{display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #665b46;padding:10px 0}.museum-goal div{min-width:0;display:grid;gap:3px}.museum-goal span,.museum-goal small{font-size:12px}.museum-goal .btn{min-height:44px;flex-shrink:0}
 .shop-entry{border-bottom:1px solid #665b46;padding:12px 4px}.shop-entry-info{display:flex;align-items:center;gap:12px}.shop-entry-info img{width:56px;height:56px;object-fit:contain}.shop-entry-info p{margin:4px 0}.shop-entry .btn{min-height:44px;width:100%;margin-top:8px}
 .merchant-growth .btn{min-height:44px;width:100%;margin:4px 0}.merchant-growth p{margin:5px 0}
 .home-asset-hero .money{font-size:clamp(26px,6vw,37px);margin:0 0 4px}
@@ -1245,7 +1245,7 @@ function equipmentShopQuote(x,id,expectedSeq){
 }
 function equipmentShop(){
  const level=state.merchantLevel??1,blocked=merchantUpgradeBlocked(),seq=state.seq;
- return title('装備店','商会 Lv.'+level+' ／ 標準品質・固定価格')+'<p class="small">購入した装備は所持品に追加。装備して出撃すると死亡時に失います。希少財宝・探索専用地図は販売しません。</p><button class="btn" data-tab="home">商会へ戻る</button>'+(blocked?'<p class="small">探索・鑑定・抽選を完了してください。</p>':'')+
+ return title('装備店','商会 Lv.'+level+' ／ 標準品質・固定価格')+'<p class="small">購入した装備は所持品に追加。装備して出撃すると死亡時に失います。希少財宝・探索専用地図は販売しません。</p><div class="merchant-facility-nav"><button class="btn" data-tab="home">商会へ戻る</button><button class="btn" data-tab="explore">装備を選んで探索へ</button></div>'+(blocked?'<p class="small">探索・鑑定・抽選を完了してください。</p>':'')+
  equipmentShopStock().map(r=>{
   const it=item(r.id);if(!it)return '';
   const q=equipmentShopQuote(state,r.id,seq),fee=BigInt(it.base)*3n,owned=state.inv.filter(x=>x.id===r.id).length;
@@ -1328,7 +1328,7 @@ function museumChange(uid,action){
 }
 function museumScreen(){
  const cap=museumCapacity(state),rows=museumRows(state),blocked=merchantUpgradeBlocked(),score=museumScore(rows),groups=new Set(rows.map(r=>item(r.id).group));
- const head=title('財宝博物館','商会 Lv.'+(state.merchantLevel??1))+'<button class="btn" data-tab="home">商会へ戻る</button>';
+ const head=title('財宝博物館','商会 Lv.'+(state.merchantLevel??1))+'<div class="merchant-facility-nav"><button class="btn" data-tab="home">商会へ戻る</button><button class="btn" data-tab="inventory">所持品を管理</button></div>';
  if(!cap)return head+'<section class="panel"><strong>商会Lv.4で解放</strong><p class="small">財宝を展示して保存する施設。Lv.5で展示枠が増加します。</p></section>';
  const shown=new Set(rows.map(r=>r.id)),equipped=new Set(Object.values(state.exploreEquip||{})),best=new Map();
  if(rows.length<cap)for(const r of state.inv){
@@ -1346,7 +1346,7 @@ function home(){
   '<section class="hero home-asset-hero"><div class="label">現在の総資産</div><div class="money">'+short(total)+'</div>'+
   '<div class="home-asset-breakdown"><span>💰 現金 '+short(cash())+'</span><span>💎 財宝 '+short(goods)+'</span></div></section>'+
   merchantGrowthHTML()+
-  '<button class="btn" data-tab="shop">装備店へ ›</button><button class="btn" data-tab="museum">博物館 '+(museumCapacity(state)?museumRows(state).length+' / '+museumCapacity(state)+'点':'Lv.4解放')+' ›</button>'+
+  '<div class="merchant-facility-nav"><button class="btn" data-tab="shop">装備店へ ›</button><button class="btn" data-tab="museum">博物館 '+(museumCapacity(state)?museumRows(state).length+' / '+museumCapacity(state)+'点':'Lv.4解放')+' ›</button></div>'+
   '<div class="home-pulse-grid">'+
   '<div><small>所持品</small><strong>'+state.inv.length.toLocaleString('ja-JP')+'点</strong></div>'+
   '<div><small>図鑑</small><strong>'+Object.keys(state.disc).length+' / '+ITEMS.length+'</strong></div>'+
