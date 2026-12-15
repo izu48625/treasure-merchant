@@ -518,7 +518,7 @@ function start(seed,gear={},carry=[],dynamicEnvironment=false,roomSearch=false,s
  const world=generateWorld(seedOf(seed)),extraTools=[];
  for(const id of Array.isArray(gear.extraTools)?gear.extraTools:[]){if(extraTools.length<2&&Object.hasOwn(FIELD_TOOLS,id)&&![gear.fieldTool,...extraTools].some(x=>FIELD_TOOLS[x]?.action===FIELD_TOOLS[id].action))extraTools.push(id)}
  return {v:1,seed:seedOf(seed),initialSeed:seedOf(seed),status:'playing',hp:100,remaining:300,alert:0,fatigue:0,
-  world,...(balance?{balance:1}:{}),...([2,3,4,5].includes(balance)?{routeBalance:1}:{}),...([3,4,5].includes(balance)?{gearBalance:1}:{}),...([4,5].includes(balance)?{cargoBalance:1}:{}),...(balance===5?{cargoDecision:1}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
+  world,...(balance?{balance:1}:{}),...([2,3,4,5,6].includes(balance)?{routeBalance:1}:{}),...([3,4,5,6].includes(balance)?{gearBalance:1}:{}),...([4,5,6].includes(balance)?{cargoBalance:1}:{}),...([5,6].includes(balance)?{cargoDecision:1}:{}),...(balance===6?{report:{v:1,maxDepth:0,damage:0,actions:{search:0,stealth:0,fight:0,move:0,retreat:0,other:0},failedRetreats:0,discarded:[],traded:0}}:{}),...(appraisal?{appraisal:1}:{}),...(specialEvents?{specialEvents:1}:{}),...(roomSearch?{roomSearch:1}:{}),...(dynamicEnvironment?{environment:environmentStart(seedOf(seed))}:{}),npcs:npcStart(seedOf(seed),world,advancedNPC),tactics:{observed:0,...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{toolUsed:false,routeBonus:0}:{}),...(extraTools.length?{extraUsed:[],routeBonus:0}:{})},events:eventStart(seedOf(seed),carry),turns:0,enemy:null,loot:[],safe:[],nextTid:1,emergencyAttempts:0,log:[{turn:0,text:'放棄された豪邸に到着。財宝を回収し、生きて帰ろう。'}],
   gear:{...(extraTools.length?{extraTools}:{}),...(Object.hasOwn(FIELD_TOOLS,gear.fieldTool)?{fieldTool:gear.fieldTool}:{}),search:int(gear.search,-30,30,0),stealth:int(gear.stealth,-30,30,0),fight:int(gear.fight,-30,30,0),retreat:int(gear.retreat,-30,30,0),capacity:int(gear.capacity,6,30,12),defense:int(gear.defense,0,20,0),scan:int(gear.scan,0,30,0),armorBonus:int(gear.armorBonus,0,15,0),noise:int(gear.noise,0,12,0),carriedKg:Number.isFinite(gear.carriedKg)?Math.round(clamp(gear.carriedKg,0,100)*10)/10:0}};
 }
 function distribution(p){
@@ -632,9 +632,11 @@ function reward(s,catalog,bonus=0,table,profile=null){
 }
 function encounter(s){if(s.enemy)return;if(s.tactics)s.tactics.observed=0;const r=rng(s),d=depth(s);s.enemy=r<.6-d*.12?{kind:'巡回型',penalty:0}:r<.9-d*.07?{kind:'追跡型',penalty:10}:{kind:'重装型',penalty:18}}
 function log(s,text){s.log.push({turn:s.turns,text});if(s.log.length>40)s.log.shift()}
-function recordAction(s,action,outcome,p,cost){s.last={action,outcome,p,cost};if(s.cargoDecision===1)s.last.playerText=s.log[s.log.length-1].text;}
+function recordAction(s,action,outcome,p,cost){s.last={action,outcome,p,cost};if(s.cargoDecision===1)s.last.playerText=s.log[s.log.length-1].text;
+ if(s.report){const k=action==='search'||action.startsWith('search:')||action==='tool:light-search'?'search':action==='stealth'||action==='gear:quiet'?'stealth':action==='fight'||action==='gear:breach'||action.endsWith(':attack')?'fight':['move','deeper','back'].includes(action)||action.startsWith('map:')?'move':['retreat','escape-exit','escape-secret'].includes(action)?'retreat':'other';s.report.actions[k]++;s.report.maxDepth=Math.max(s.report.maxDepth,depth(s));if(k==='retreat'&&outcome>=3)s.report.failedRetreats++;}
+}
 function actionFeedback(s){const rows=s.log.filter(x=>x.turn===s.turns);const player=s.last?.playerText||rows[0]?.text||'';const i=rows.findIndex(x=>x.text===player);return {player,context:rows.slice(i<0?0:i+1).map(x=>x.text)}}
-function hurt(s,n){s.hp=Math.max(0,s.hp-damage(s,n))}
+function hurt(s,n){const before=s.hp;s.hp=Math.max(0,s.hp-damage(s,n));if(s.report)s.report.damage+=before-s.hp}
 function finish(s,status){
  s.status=status;s.enemy=null;if(s.tactics)s.tactics.observed=0;
  s.recovered=s.loot.filter(x=>status==='escaped'||s.safe.includes(x.tid));
@@ -669,7 +671,7 @@ function step(source,action,catalog=[]){
    const count=takeNpcLoot(s,n);msg=s.cargoBalance===1?'倒れた探索者の財宝を'+count+'点回収'+(n.loot.length?'／残り'+n.loot.length+'点は現場に残った':''):'倒れた探索者の残した財宝を回収した';
   }else if(p.kind==='trade'||p.kind==='ally'){
    if(outcome<=2){
-    const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];delete paid.tid;n.loot.push(paid);
+    const i=s.loot.findIndex(x=>x.tid===p.payment),paid=s.loot.splice(i,1)[0];if(s.report)s.report.traded++;delete paid.tid;n.loot.push(paid);
     if(p.kind==='trade'){if(!s.events.flags.includes(n.offer))s.events.flags.push(n.offer);msg='探索者と財宝を交換し'+(n.offer==='key'?'金庫の鍵':'非常出口情報')+'を得た'}
     else{s.npcs.ally=n.id;msg='財宝を分けて協力を約束：次の戦闘＋12ポイント'}
    }else{s.alert+=8;msg='協力を断られた。財宝は手元に残った'}
@@ -750,7 +752,7 @@ function protect(source,tid){
 }
 function discard(source,tid){
  if(source.status!=='playing'||!source.loot.some(x=>x.tid===tid))return null;
- const s=JSON.parse(JSON.stringify(source));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);
+ const s=JSON.parse(JSON.stringify(source));if(s.report)s.report.discarded.push(s.loot.find(x=>x.tid===tid));s.loot=s.loot.filter(x=>x.tid!==tid);s.safe=s.safe.filter(x=>x!==tid);
  if(reviewCargo(s)){s.cargoReview=s.cargoReview.filter(x=>x!==tid);if(!s.cargoReview.length||weight(s)<=s.gear.capacity)delete s.cargoReview;}
  return s;
 }
