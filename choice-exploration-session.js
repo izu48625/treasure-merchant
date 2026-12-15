@@ -30,6 +30,8 @@ function validate(c,lookup){
  if(s.routeBalance!==undefined&&(s.routeBalance!==1||s.balance!==1||!s.world))return false;
  if(s.gearBalance!==undefined&&(s.gearBalance!==1||s.routeBalance!==1))return false;
  if(s.cargoBalance!==undefined&&(s.cargoBalance!==1||s.gearBalance!==1))return false;
+ if(s.cargoDecision!==undefined&&(s.cargoDecision!==1||s.cargoBalance!==1))return false;
+ if(c.gearRiskValue!==undefined&&!integer(c.gearRiskValue,0,Number.MAX_SAFE_INTEGER))return false;
  if(s.appraisal!==undefined&&(s.appraisal!==1||!s.world))return false;
  if(c.appraised!==undefined&&(c.appraised!==true||!c.settled||s.appraisal!==1||!Array.isArray(s.recovered)||!s.recovered.some(x=>x?.unappraised===true)))return false;
  if(s.specialEvents!==undefined&&(s.specialEvents!==1||!s.world||!s.events))return false;
@@ -84,6 +86,7 @@ function validate(c,lookup){
  }
  function row(x){const it=x&&lookup(x.id);return !!it&&(c.catalogVersion!==1||catalogMatches(x,it))&&(x.unappraised===undefined||x.unappraised===true&&s.appraisal===1&&Core.appraisalRoll(s.initialSeed,x.tid)===x.q&&x.value===Math.max(0,Math.round(Number(it.base||0)*Core.QUALITY_FACTORS[x.q])))&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
+ if(s.cargoReview!==undefined&&(s.cargoDecision!==1||s.status!=='playing'||!Array.isArray(s.cargoReview)||!s.cargoReview.length||!unique(s.cargoReview)||!s.cargoReview.every(t=>s.loot.some(x=>x.tid===t))||Core.weight(s)<=s.gear.capacity))return false;
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
  if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
  if(s.status==='playing')return s.recovered===undefined&&s.forfeited===undefined&&s.abandoned===undefined;
@@ -99,7 +102,7 @@ function begin(previous,id,seed,gear,riskUids,dynamicEnvironment=false,roomSearc
 }
 function advance(c,rev,action,tid,catalog){
  if(!active(c)||c.settled||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
- const next=['protect','discard'].includes(action)?Core[action](c.run,tid):Core.step(c.run,action,catalog);
+ const next=action==='acceptCargo'?Core.acceptCargo(c.run):['protect','discard'].includes(action)?Core[action](c.run,tid):Core.step(c.run,action,catalog);
  if(!next)return null;
  const terminal=next.status!=='playing';
  const checkpoint={...c,rev:c.rev+1,run:next,settled:terminal};
