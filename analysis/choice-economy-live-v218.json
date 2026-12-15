@@ -1,0 +1,3459 @@
+{
+  "base": "dc0779fc7dd73a695648ca3d9e304203a45c58b2",
+  "notes": "Production quote and gear conversion, actual raid engine, deterministic policy bots; fixed sale multipliers; no gacha or titles; no retention of loot as gear. Shop receipts represented by inventory only. Six matched seeds per strategy/scenario.",
+  "gacha": {
+    "testFree": true,
+    "normalDrawExpectedBase": 12478.065195367966,
+    "luxuryTenExpectedBaseWithoutPity": 496305.7867583117,
+    "note": "Expected base-quality value, uniform item within rarity, excludes every 50/100 guarantee, market, other modes; not a realized sample."
+  },
+  "results": [
+    {
+      "version": "V2.18D",
+      "accounts": 6,
+      "rounds": 150,
+      "invest": "all",
+      "saleBps": 1000,
+      "stock": [
+        {
+          "id": "ITM-00304",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "軽い武器",
+          "price": 780
+        },
+        {
+          "id": "ITM-00305",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "打撃武器",
+          "price": 960
+        },
+        {
+          "id": "ITM-00527",
+          "level": 1,
+          "role": "隠密・生存",
+          "hint": "移動速度を補助",
+          "price": 720
+        },
+        {
+          "id": "ITM-00008",
+          "level": 1,
+          "role": "生存",
+          "hint": "撤退成功率を補助",
+          "price": 270
+        },
+        {
+          "id": "ITM-00011",
+          "level": 1,
+          "role": "探索",
+          "hint": "探索成功率・専用行動",
+          "price": 1470
+        },
+        {
+          "id": "ITM-00565",
+          "level": 1,
+          "role": "探索",
+          "hint": "積載量を補助",
+          "price": 870
+        },
+        {
+          "id": "ITM-00340",
+          "level": 2,
+          "role": "戦闘",
+          "hint": "対装甲効果",
+          "price": 1950
+        },
+        {
+          "id": "ITM-00463",
+          "level": 2,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 1500
+        },
+        {
+          "id": "ITM-00490",
+          "level": 2,
+          "role": "生存",
+          "hint": "胴防具",
+          "price": 2790
+        },
+        {
+          "id": "ITM-00518",
+          "level": 2,
+          "role": "生存",
+          "hint": "軽めの脚防具",
+          "price": 1020
+        },
+        {
+          "id": "ITM-00012",
+          "level": 2,
+          "role": "探索・生存",
+          "hint": "撤退と探索を補助",
+          "price": 3600
+        },
+        {
+          "id": "ITM-00014",
+          "level": 2,
+          "role": "探索",
+          "hint": "索敵を補助",
+          "price": 6900
+        },
+        {
+          "id": "ITM-00489",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "重めの胴防具",
+          "price": 3450
+        },
+        {
+          "id": "ITM-00517",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "脚防具",
+          "price": 1290
+        },
+        {
+          "id": "ITM-00566",
+          "level": 3,
+          "role": "探索",
+          "hint": "大容量・重量増",
+          "price": 2940
+        },
+        {
+          "id": "ITM-00476",
+          "level": 3,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 3300
+        }
+      ],
+      "strategies": [
+        {
+          "name": "無装備・状況判断",
+          "deathRate": 0.04555555555555555,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 646663,
+          "meanSpent": 1466666.6666666667,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 11
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 44
+            },
+            "4": {
+              "reached": 2,
+              "medianRound": 45
+            },
+            "5": {
+              "reached": 1,
+              "medianRound": 65
+            }
+          },
+          "runs": [
+            {
+              "cash": 650275,
+              "gross": 945275,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 5,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 11,
+                "3": 45
+              },
+              "progress": {
+                "10": 33517,
+                "30": 135196,
+                "100": 240012,
+                "150": 650275
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 869079,
+              "gross": 7164079,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 6300000,
+              "deaths": 7,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 11,
+                "3": 17,
+                "4": 45,
+                "5": 65
+              },
+              "progress": {
+                "10": 34792,
+                "30": 104786,
+                "100": 303030,
+                "150": 869079
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 5
+            },
+            {
+              "cash": 570697,
+              "gross": 865697,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 20,
+                "3": 61
+              },
+              "progress": {
+                "10": 40550,
+                "30": 137000,
+                "100": 249904,
+                "150": 570697
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 646663,
+              "gross": 941663,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 10,
+                "3": 44
+              },
+              "progress": {
+                "10": 5475,
+                "30": 142503,
+                "100": 401808,
+                "150": 646663
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 898120,
+              "gross": 1193120,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 12,
+                "3": 48
+              },
+              "progress": {
+                "10": 52420,
+                "30": 182929,
+                "100": 624972,
+                "150": 898120
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 130551,
+              "gross": 1425551,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 9,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 1,
+                "3": 31,
+                "4": 124
+              },
+              "progress": {
+                "10": 56693,
+                "30": 250191,
+                "100": 706142,
+                "150": 130551
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            }
+          ]
+        },
+        {
+          "name": "無装備・最深層",
+          "deathRate": 0.1277777777777778,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 788456,
+          "meanSpent": 800000,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 11
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 48
+            },
+            "4": {
+              "reached": 3,
+              "medianRound": 88
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 206665,
+              "gross": 1501665,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 17,
+                "3": 48,
+                "4": 113
+              },
+              "progress": {
+                "10": 32918,
+                "30": 59286,
+                "100": 965293,
+                "150": 206665
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 788456,
+              "gross": 1083456,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 16,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 12,
+                "3": 45
+              },
+              "progress": {
+                "10": 50760,
+                "30": 178968,
+                "100": 228082,
+                "150": 788456
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 3504484,
+              "gross": 4799484,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 13,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 20,
+                "3": 56,
+                "4": 57
+              },
+              "progress": {
+                "10": 22242,
+                "30": 73430,
+                "100": 3224286,
+                "150": 3504484
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 435475,
+              "gross": 730475,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 32,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 11,
+                "3": 81
+              },
+              "progress": {
+                "10": 48384,
+                "30": 76359,
+                "100": 117194,
+                "150": 435475
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 3327791,
+              "gross": 4622791,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 10,
+                "3": 30,
+                "4": 88
+              },
+              "progress": {
+                "10": 32422,
+                "30": 43398,
+                "100": 3229507,
+                "150": 3327791
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 797330,
+              "gross": 1092330,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 6,
+                "3": 59
+              },
+              "progress": {
+                "10": 39408,
+                "30": 117823,
+                "100": 367183,
+                "150": 797330
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            }
+          ]
+        },
+        {
+          "name": "探索型",
+          "deathRate": 0.02666666666666667,
+          "medianFirstKit": 1,
+          "medianFullKit": 31,
+          "fullKitReached": 6,
+          "medianNet": 270041,
+          "meanSpent": 1966666.6666666667,
+          "meanPurchases": 23100,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 7
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 30
+            },
+            "4": {
+              "reached": 5,
+              "medianRound": 130
+            },
+            "5": {
+              "reached": 1,
+              "medianRound": 56
+            }
+          },
+          "runs": [
+            {
+              "cash": 167343,
+              "gross": 1480363,
+              "purchases": 19710,
+              "resales": 1690,
+              "spent": 1300000,
+              "deaths": 3,
+              "lostValue": 3660,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 21,
+              "levels": {
+                "2": 4,
+                "3": 20,
+                "4": 130
+              },
+              "progress": {
+                "10": 41070,
+                "30": 29928,
+                "100": 658961,
+                "150": 168563
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 4,
+                "ITM-00527,ITM-00012": 16,
+                "ITM-00527,ITM-00566": 130
+              },
+              "level": 4
+            },
+            {
+              "cash": 584274,
+              "gross": 6901614,
+              "purchases": 24030,
+              "resales": 1690,
+              "spent": 6300000,
+              "deaths": 4,
+              "lostValue": 5100,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 38,
+              "levels": {
+                "2": 10,
+                "3": 37,
+                "4": 45,
+                "5": 56
+              },
+              "progress": {
+                "10": 7405,
+                "30": 228698,
+                "100": 202069,
+                "150": 585494
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 10,
+                "ITM-00527,ITM-00012": 27,
+                "ITM-00527,ITM-00566": 113
+              },
+              "level": 5
+            },
+            {
+              "cash": 641602,
+              "gross": 958942,
+              "purchases": 24030,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 5100,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 50,
+              "levels": {
+                "2": 13,
+                "3": 49
+              },
+              "progress": {
+                "10": 47416,
+                "30": 168880,
+                "100": 279048,
+                "150": 642822
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 13,
+                "ITM-00527,ITM-00012": 36,
+                "ITM-00527,ITM-00566": 101
+              },
+              "level": 3
+            },
+            {
+              "cash": 268821,
+              "gross": 1592821,
+              "purchases": 30690,
+              "resales": 1690,
+              "spent": 1300000,
+              "deaths": 6,
+              "lostValue": 7320,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 4,
+                "3": 31,
+                "4": 134
+              },
+              "progress": {
+                "10": 102912,
+                "30": 239168,
+                "100": 607179,
+                "150": 270041
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 4,
+                "ITM-00527,ITM-00012": 27,
+                "ITM-00527,ITM-00566": 119
+              },
+              "level": 4
+            },
+            {
+              "cash": 133563,
+              "gross": 1442923,
+              "purchases": 16050,
+              "resales": 1690,
+              "spent": 1300000,
+              "deaths": 2,
+              "lostValue": 2440,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 31,
+              "levels": {
+                "2": 7,
+                "3": 30,
+                "4": 141
+              },
+              "progress": {
+                "10": 49649,
+                "30": 21894,
+                "100": 850657,
+                "150": 134783
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 7,
+                "ITM-00527,ITM-00012": 23,
+                "ITM-00527,ITM-00566": 120
+              },
+              "level": 4
+            },
+            {
+              "cash": 430424,
+              "gross": 1747824,
+              "purchases": 24090,
+              "resales": 1690,
+              "spent": 1300000,
+              "deaths": 5,
+              "lostValue": 5120,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 12,
+                "3": 13,
+                "4": 96
+              },
+              "progress": {
+                "10": 46901,
+                "30": 155803,
+                "100": 104695,
+                "150": 431644
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 12,
+                "ITM-00527,ITM-00012": 1,
+                "ITM-00527,ITM-00566": 137
+              },
+              "level": 4
+            }
+          ]
+        },
+        {
+          "name": "隠密・生存型",
+          "deathRate": 0,
+          "medianFirstKit": 1,
+          "medianFullKit": 13,
+          "fullKitReached": 6,
+          "medianNet": 275369,
+          "meanSpent": 633333.3333333334,
+          "meanPurchases": 6090,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 12
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 61
+            },
+            "4": {
+              "reached": 2,
+              "medianRound": 14
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 172779,
+              "gross": 473779,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 18,
+              "levels": {
+                "2": 17,
+                "3": 81
+              },
+              "progress": {
+                "10": 39452,
+                "30": 90358,
+                "100": 62613,
+                "150": 174719
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 17,
+                "ITM-00527,ITM-00012,ITM-00463": 133
+              },
+              "level": 3
+            },
+            {
+              "cash": 273429,
+              "gross": 574429,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 13,
+                "3": 61
+              },
+              "progress": {
+                "10": 31114,
+                "30": 131075,
+                "100": 124936,
+                "150": 275369
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 13,
+                "ITM-00527,ITM-00012,ITM-00463": 137
+              },
+              "level": 3
+            },
+            {
+              "cash": 227555,
+              "gross": 528555,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 10,
+              "levels": {
+                "2": 9,
+                "3": 69
+              },
+              "progress": {
+                "10": 10453,
+                "30": 121242,
+                "100": 80763,
+                "150": 229495
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 9,
+                "ITM-00527,ITM-00012,ITM-00463": 141
+              },
+              "level": 3
+            },
+            {
+              "cash": 281961,
+              "gross": 582961,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4730,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 25,
+              "levels": {
+                "2": 24,
+                "3": 83
+              },
+              "progress": {
+                "10": 32518,
+                "30": 18228,
+                "100": 93574,
+                "150": 283901
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 24,
+                "ITM-00527,ITM-00012,ITM-00463": 126
+              },
+              "level": 3
+            },
+            {
+              "cash": 2990205,
+              "gross": 4291205,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 1300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 13,
+              "levels": {
+                "2": 12,
+                "3": 13,
+                "4": 14
+              },
+              "progress": {
+                "10": 47896,
+                "30": 2373590,
+                "100": 2870539,
+                "150": 2992145
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 12,
+                "ITM-00527,ITM-00012,ITM-00463": 138
+              },
+              "level": 4
+            },
+            {
+              "cash": 2861461,
+              "gross": 4162461,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 1300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4846,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 13,
+              "levels": {
+                "2": 12,
+                "3": 13,
+                "4": 14
+              },
+              "progress": {
+                "10": 17598,
+                "30": 2410522,
+                "100": 2671882,
+                "150": 2863401
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 12,
+                "ITM-00527,ITM-00012,ITM-00463": 138
+              },
+              "level": 4
+            }
+          ]
+        },
+        {
+          "name": "戦闘型",
+          "deathRate": 0.04666666666666667,
+          "medianFirstKit": 1,
+          "medianFullKit": 32,
+          "fullKitReached": 6,
+          "medianNet": 415198,
+          "meanSpent": 1966666.6666666667,
+          "meanPurchases": 75360,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 10
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 31
+            },
+            "4": {
+              "reached": 5,
+              "medianRound": 104
+            },
+            "5": {
+              "reached": 1,
+              "medianRound": 115
+            }
+          },
+          "runs": [
+            {
+              "cash": 756493,
+              "gross": 1168693,
+              "purchases": 118950,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 10,
+              "lostValue": 33560,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 49,
+              "levels": {
+                "2": 4,
+                "3": 47
+              },
+              "progress": {
+                "10": 96115,
+                "30": 165778,
+                "100": 369825,
+                "150": 760833
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 4,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 44,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 102
+              },
+              "level": 3
+            },
+            {
+              "cash": 258212,
+              "gross": 6620012,
+              "purchases": 68550,
+              "resales": 1750,
+              "spent": 6300000,
+              "deaths": 7,
+              "lostValue": 16760,
+              "low": 0,
+              "minCash": 1573,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 46,
+              "levels": {
+                "2": 17,
+                "3": 45,
+                "4": 46,
+                "5": 115
+              },
+              "progress": {
+                "10": 39207,
+                "30": 86813,
+                "100": 4971257,
+                "150": 262552
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 17,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 28,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 105
+              },
+              "level": 5
+            },
+            {
+              "cash": 2517012,
+              "gross": 3865792,
+              "purchases": 55530,
+              "resales": 1750,
+              "spent": 1300000,
+              "deaths": 6,
+              "lostValue": 12420,
+              "low": 0,
+              "minCash": 4845,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 40,
+              "levels": {
+                "2": 13,
+                "3": 39,
+                "4": 129
+              },
+              "progress": {
+                "10": 27762,
+                "30": 216909,
+                "100": 557220,
+                "150": 2521352
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 13,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 26,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 111
+              },
+              "level": 4
+            },
+            {
+              "cash": 328989,
+              "gross": 1728949,
+              "purchases": 106710,
+              "resales": 1750,
+              "spent": 1300000,
+              "deaths": 9,
+              "lostValue": 29480,
+              "low": 0,
+              "minCash": 3928,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 12,
+                "3": 31,
+                "4": 129
+              },
+              "progress": {
+                "10": 46357,
+                "30": 231186,
+                "100": 890424,
+                "150": 333329
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 15,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 16,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 119
+              },
+              "level": 4
+            },
+            {
+              "cash": 410858,
+              "gross": 1740438,
+              "purchases": 36330,
+              "resales": 1750,
+              "spent": 1300000,
+              "deaths": 4,
+              "lostValue": 6020,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 21,
+              "levels": {
+                "2": 10,
+                "3": 20,
+                "4": 104
+              },
+              "progress": {
+                "10": 55451,
+                "30": 187709,
+                "100": 983471,
+                "150": 415198
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 10,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 10,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 130
+              },
+              "level": 4
+            },
+            {
+              "cash": 4114791,
+              "gross": 5474131,
+              "purchases": 66090,
+              "resales": 1750,
+              "spent": 1300000,
+              "deaths": 6,
+              "lostValue": 15940,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 1,
+                "3": 31,
+                "4": 32
+              },
+              "progress": {
+                "10": 45141,
+                "30": 136454,
+                "100": 3818025,
+                "150": 4119131
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 1,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 30,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 119
+              },
+              "level": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "V2.18D",
+      "accounts": 6,
+      "rounds": 150,
+      "invest": "needed",
+      "saleBps": 1000,
+      "stock": [
+        {
+          "id": "ITM-00304",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "軽い武器",
+          "price": 780
+        },
+        {
+          "id": "ITM-00305",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "打撃武器",
+          "price": 960
+        },
+        {
+          "id": "ITM-00527",
+          "level": 1,
+          "role": "隠密・生存",
+          "hint": "移動速度を補助",
+          "price": 720
+        },
+        {
+          "id": "ITM-00008",
+          "level": 1,
+          "role": "生存",
+          "hint": "撤退成功率を補助",
+          "price": 270
+        },
+        {
+          "id": "ITM-00011",
+          "level": 1,
+          "role": "探索",
+          "hint": "探索成功率・専用行動",
+          "price": 1470
+        },
+        {
+          "id": "ITM-00565",
+          "level": 1,
+          "role": "探索",
+          "hint": "積載量を補助",
+          "price": 870
+        },
+        {
+          "id": "ITM-00340",
+          "level": 2,
+          "role": "戦闘",
+          "hint": "対装甲効果",
+          "price": 1950
+        },
+        {
+          "id": "ITM-00463",
+          "level": 2,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 1500
+        },
+        {
+          "id": "ITM-00490",
+          "level": 2,
+          "role": "生存",
+          "hint": "胴防具",
+          "price": 2790
+        },
+        {
+          "id": "ITM-00518",
+          "level": 2,
+          "role": "生存",
+          "hint": "軽めの脚防具",
+          "price": 1020
+        },
+        {
+          "id": "ITM-00012",
+          "level": 2,
+          "role": "探索・生存",
+          "hint": "撤退と探索を補助",
+          "price": 3600
+        },
+        {
+          "id": "ITM-00014",
+          "level": 2,
+          "role": "探索",
+          "hint": "索敵を補助",
+          "price": 6900
+        },
+        {
+          "id": "ITM-00489",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "重めの胴防具",
+          "price": 3450
+        },
+        {
+          "id": "ITM-00517",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "脚防具",
+          "price": 1290
+        },
+        {
+          "id": "ITM-00566",
+          "level": 3,
+          "role": "探索",
+          "hint": "大容量・重量増",
+          "price": 2940
+        },
+        {
+          "id": "ITM-00476",
+          "level": 3,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 3300
+        }
+      ],
+      "strategies": [
+        {
+          "name": "無装備・状況判断",
+          "deathRate": 0.04555555555555555,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 950275,
+          "meanSpent": 0,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "3": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "4": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 950275,
+              "gross": 945275,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 5,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 33517,
+                "30": 185196,
+                "100": 540012,
+                "150": 950275
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 7169079,
+              "gross": 7164079,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 7,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 34792,
+                "30": 404786,
+                "100": 6603030,
+                "150": 7169079
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 870697,
+              "gross": 865697,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 4,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 40550,
+                "30": 187000,
+                "100": 549904,
+                "150": 870697
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 946663,
+              "gross": 941663,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 55475,
+                "30": 192503,
+                "100": 701808,
+                "150": 946663
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 1198120,
+              "gross": 1193120,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 52420,
+                "30": 232929,
+                "100": 924972,
+                "150": 1198120
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 1430551,
+              "gross": 1425551,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 9,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 106693,
+                "30": 300191,
+                "100": 1006142,
+                "150": 1430551
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            }
+          ]
+        },
+        {
+          "name": "無装備・最深層",
+          "deathRate": 0.1277777777777778,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 1097330,
+          "meanSpent": 0,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "3": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "4": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 1506665,
+              "gross": 1501665,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 32918,
+                "30": 109286,
+                "100": 1265293,
+                "150": 1506665
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 1088456,
+              "gross": 1083456,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 16,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 50760,
+                "30": 228968,
+                "100": 528082,
+                "150": 1088456
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 4804484,
+              "gross": 4799484,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 13,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 22242,
+                "30": 123430,
+                "100": 4524286,
+                "150": 4804484
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 735475,
+              "gross": 730475,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 32,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 48384,
+                "30": 126359,
+                "100": 417194,
+                "150": 735475
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 4627791,
+              "gross": 4622791,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 82422,
+                "30": 343398,
+                "100": 4529507,
+                "150": 4627791
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            },
+            {
+              "cash": 1097330,
+              "gross": 1092330,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 0,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {},
+              "progress": {
+                "10": 89408,
+                "30": 167823,
+                "100": 667183,
+                "150": 1097330
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 1
+            }
+          ]
+        },
+        {
+          "name": "探索型",
+          "deathRate": 0.02666666666666667,
+          "medianFirstKit": 1,
+          "medianFullKit": 31,
+          "fullKitReached": 6,
+          "medianNet": 1168563,
+          "meanSpent": 300000,
+          "meanPurchases": 23100,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 7
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 30
+            },
+            "4": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 1167343,
+              "gross": 1480363,
+              "purchases": 19710,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 3,
+              "lostValue": 3660,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 21,
+              "levels": {
+                "2": 4,
+                "3": 20
+              },
+              "progress": {
+                "10": 41070,
+                "30": 29928,
+                "100": 658961,
+                "150": 1168563
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 4,
+                "ITM-00527,ITM-00012": 16,
+                "ITM-00527,ITM-00566": 130
+              },
+              "level": 3
+            },
+            {
+              "cash": 6584274,
+              "gross": 6901614,
+              "purchases": 24030,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 5100,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 38,
+              "levels": {
+                "2": 10,
+                "3": 37
+              },
+              "progress": {
+                "10": 7405,
+                "30": 228698,
+                "100": 6202069,
+                "150": 6585494
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 10,
+                "ITM-00527,ITM-00012": 27,
+                "ITM-00527,ITM-00566": 113
+              },
+              "level": 3
+            },
+            {
+              "cash": 641602,
+              "gross": 958942,
+              "purchases": 24030,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 5100,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 50,
+              "levels": {
+                "2": 13,
+                "3": 49
+              },
+              "progress": {
+                "10": 47416,
+                "30": 168880,
+                "100": 279048,
+                "150": 642822
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 13,
+                "ITM-00527,ITM-00012": 36,
+                "ITM-00527,ITM-00566": 101
+              },
+              "level": 3
+            },
+            {
+              "cash": 1268821,
+              "gross": 1592821,
+              "purchases": 30690,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 6,
+              "lostValue": 7320,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 4,
+                "3": 31
+              },
+              "progress": {
+                "10": 102912,
+                "30": 239168,
+                "100": 607179,
+                "150": 1270041
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 4,
+                "ITM-00527,ITM-00012": 27,
+                "ITM-00527,ITM-00566": 119
+              },
+              "level": 3
+            },
+            {
+              "cash": 1133563,
+              "gross": 1442923,
+              "purchases": 16050,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 2,
+              "lostValue": 2440,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 31,
+              "levels": {
+                "2": 7,
+                "3": 30
+              },
+              "progress": {
+                "10": 49649,
+                "30": 21894,
+                "100": 850657,
+                "150": 1134783
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 7,
+                "ITM-00527,ITM-00012": 23,
+                "ITM-00527,ITM-00566": 120
+              },
+              "level": 3
+            },
+            {
+              "cash": 1430424,
+              "gross": 1747824,
+              "purchases": 24090,
+              "resales": 1690,
+              "spent": 300000,
+              "deaths": 5,
+              "lostValue": 5120,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 12,
+                "3": 13
+              },
+              "progress": {
+                "10": 46901,
+                "30": 155803,
+                "100": 1104695,
+                "150": 1431644
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 12,
+                "ITM-00527,ITM-00012": 1,
+                "ITM-00527,ITM-00566": 137
+              },
+              "level": 3
+            }
+          ]
+        },
+        {
+          "name": "隠密・生存型",
+          "deathRate": 0,
+          "medianFirstKit": 1,
+          "medianFullKit": 13,
+          "fullKitReached": 6,
+          "medianNet": 525369,
+          "meanSpent": 50000,
+          "meanPurchases": 6090,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 12
+            },
+            "3": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "4": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 422779,
+              "gross": 473779,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 18,
+              "levels": {
+                "2": 17
+              },
+              "progress": {
+                "10": 39452,
+                "30": 90358,
+                "100": 312613,
+                "150": 424719
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 17,
+                "ITM-00527,ITM-00012,ITM-00463": 133
+              },
+              "level": 2
+            },
+            {
+              "cash": 523429,
+              "gross": 574429,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 13
+              },
+              "progress": {
+                "10": 31114,
+                "30": 131075,
+                "100": 374936,
+                "150": 525369
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 13,
+                "ITM-00527,ITM-00012,ITM-00463": 137
+              },
+              "level": 2
+            },
+            {
+              "cash": 477555,
+              "gross": 528555,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 10,
+              "levels": {
+                "2": 9
+              },
+              "progress": {
+                "10": 10453,
+                "30": 121242,
+                "100": 330763,
+                "150": 479495
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 9,
+                "ITM-00527,ITM-00012,ITM-00463": 141
+              },
+              "level": 2
+            },
+            {
+              "cash": 531961,
+              "gross": 582961,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4730,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 25,
+              "levels": {
+                "2": 24
+              },
+              "progress": {
+                "10": 32518,
+                "30": 18228,
+                "100": 343574,
+                "150": 533901
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 24,
+                "ITM-00527,ITM-00012,ITM-00463": 126
+              },
+              "level": 2
+            },
+            {
+              "cash": 4240205,
+              "gross": 4291205,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 13,
+              "levels": {
+                "2": 12
+              },
+              "progress": {
+                "10": 47896,
+                "30": 3623590,
+                "100": 4120539,
+                "150": 4242145
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 12,
+                "ITM-00527,ITM-00012,ITM-00463": 138
+              },
+              "level": 2
+            },
+            {
+              "cash": 4111461,
+              "gross": 4162461,
+              "purchases": 6090,
+              "resales": 90,
+              "spent": 50000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4846,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 13,
+              "levels": {
+                "2": 12
+              },
+              "progress": {
+                "10": 17598,
+                "30": 3660522,
+                "100": 3921882,
+                "150": 4113401
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 12,
+                "ITM-00527,ITM-00012,ITM-00463": 138
+              },
+              "level": 2
+            }
+          ]
+        },
+        {
+          "name": "戦闘型",
+          "deathRate": 0.04666666666666667,
+          "medianFirstKit": 1,
+          "medianFullKit": 32,
+          "fullKitReached": 6,
+          "medianNet": 1415198,
+          "meanSpent": 300000,
+          "meanPurchases": 75360,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 10
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 31
+            },
+            "4": {
+              "reached": 0,
+              "medianRound": null
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 756493,
+              "gross": 1168693,
+              "purchases": 118950,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 10,
+              "lostValue": 33560,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 49,
+              "levels": {
+                "2": 4,
+                "3": 47
+              },
+              "progress": {
+                "10": 96115,
+                "30": 165778,
+                "100": 369825,
+                "150": 760833
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 4,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 44,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 102
+              },
+              "level": 3
+            },
+            {
+              "cash": 6258212,
+              "gross": 6620012,
+              "purchases": 68550,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 7,
+              "lostValue": 16760,
+              "low": 0,
+              "minCash": 1573,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 46,
+              "levels": {
+                "2": 17,
+                "3": 45
+              },
+              "progress": {
+                "10": 39207,
+                "30": 86813,
+                "100": 5971257,
+                "150": 6262552
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 17,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 28,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 105
+              },
+              "level": 3
+            },
+            {
+              "cash": 3517012,
+              "gross": 3865792,
+              "purchases": 55530,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 6,
+              "lostValue": 12420,
+              "low": 0,
+              "minCash": 4845,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 40,
+              "levels": {
+                "2": 13,
+                "3": 39
+              },
+              "progress": {
+                "10": 27762,
+                "30": 216909,
+                "100": 557220,
+                "150": 3521352
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 13,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 26,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 111
+              },
+              "level": 3
+            },
+            {
+              "cash": 1328989,
+              "gross": 1728949,
+              "purchases": 106710,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 9,
+              "lostValue": 29480,
+              "low": 0,
+              "minCash": 3928,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 12,
+                "3": 31
+              },
+              "progress": {
+                "10": 46357,
+                "30": 231186,
+                "100": 890424,
+                "150": 1333329
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 15,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 16,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 119
+              },
+              "level": 3
+            },
+            {
+              "cash": 1410858,
+              "gross": 1740438,
+              "purchases": 36330,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 6020,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 21,
+              "levels": {
+                "2": 10,
+                "3": 20
+              },
+              "progress": {
+                "10": 55451,
+                "30": 187709,
+                "100": 983471,
+                "150": 1415198
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 10,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 10,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 130
+              },
+              "level": 3
+            },
+            {
+              "cash": 5114791,
+              "gross": 5474131,
+              "purchases": 66090,
+              "resales": 1750,
+              "spent": 300000,
+              "deaths": 6,
+              "lostValue": 15940,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 1,
+                "3": 31
+              },
+              "progress": {
+                "10": 45141,
+                "30": 136454,
+                "100": 4818025,
+                "150": 5119131
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 1,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 30,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 119
+              },
+              "level": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": "V2.18D",
+      "accounts": 6,
+      "rounds": 150,
+      "invest": "all",
+      "saleBps": 700,
+      "stock": [
+        {
+          "id": "ITM-00304",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "軽い武器",
+          "price": 780
+        },
+        {
+          "id": "ITM-00305",
+          "level": 1,
+          "role": "戦闘",
+          "hint": "打撃武器",
+          "price": 960
+        },
+        {
+          "id": "ITM-00527",
+          "level": 1,
+          "role": "隠密・生存",
+          "hint": "移動速度を補助",
+          "price": 720
+        },
+        {
+          "id": "ITM-00008",
+          "level": 1,
+          "role": "生存",
+          "hint": "撤退成功率を補助",
+          "price": 270
+        },
+        {
+          "id": "ITM-00011",
+          "level": 1,
+          "role": "探索",
+          "hint": "探索成功率・専用行動",
+          "price": 1470
+        },
+        {
+          "id": "ITM-00565",
+          "level": 1,
+          "role": "探索",
+          "hint": "積載量を補助",
+          "price": 870
+        },
+        {
+          "id": "ITM-00340",
+          "level": 2,
+          "role": "戦闘",
+          "hint": "対装甲効果",
+          "price": 1950
+        },
+        {
+          "id": "ITM-00463",
+          "level": 2,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 1500
+        },
+        {
+          "id": "ITM-00490",
+          "level": 2,
+          "role": "生存",
+          "hint": "胴防具",
+          "price": 2790
+        },
+        {
+          "id": "ITM-00518",
+          "level": 2,
+          "role": "生存",
+          "hint": "軽めの脚防具",
+          "price": 1020
+        },
+        {
+          "id": "ITM-00012",
+          "level": 2,
+          "role": "探索・生存",
+          "hint": "撤退と探索を補助",
+          "price": 3600
+        },
+        {
+          "id": "ITM-00014",
+          "level": 2,
+          "role": "探索",
+          "hint": "索敵を補助",
+          "price": 6900
+        },
+        {
+          "id": "ITM-00489",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "重めの胴防具",
+          "price": 3450
+        },
+        {
+          "id": "ITM-00517",
+          "level": 3,
+          "role": "戦闘・生存",
+          "hint": "脚防具",
+          "price": 1290
+        },
+        {
+          "id": "ITM-00566",
+          "level": 3,
+          "role": "探索",
+          "hint": "大容量・重量増",
+          "price": 2940
+        },
+        {
+          "id": "ITM-00476",
+          "level": 3,
+          "role": "生存",
+          "hint": "頭防具",
+          "price": 3300
+        }
+      ],
+      "strategies": [
+        {
+          "name": "無装備・状況判断",
+          "deathRate": 0.04555555555555555,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 366613,
+          "meanSpent": 466666.6666666667,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 11
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 53
+            },
+            "4": {
+              "reached": 1,
+              "medianRound": 45
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 366613,
+              "gross": 661613,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 5,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 11,
+                "3": 83
+              },
+              "progress": {
+                "10": 24955,
+                "30": 81119,
+                "100": 79452,
+                "150": 366613
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 3719798,
+              "gross": 5014798,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 7,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 11,
+                "3": 37,
+                "4": 45
+              },
+              "progress": {
+                "10": 25852,
+                "30": 234841,
+                "100": 3323584,
+                "150": 3719798
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 310902,
+              "gross": 605902,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 21,
+                "3": 86
+              },
+              "progress": {
+                "10": 29879,
+                "30": 82382,
+                "100": 86375,
+                "150": 310902
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 364089,
+              "gross": 659089,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 18,
+                "3": 61
+              },
+              "progress": {
+                "10": 40326,
+                "30": 86235,
+                "100": 192717,
+                "150": 364089
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 540110,
+              "gross": 835110,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 8,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 17,
+                "3": 53
+              },
+              "progress": {
+                "10": 38190,
+                "30": 114539,
+                "100": 348932,
+                "150": 540110
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 702821,
+              "gross": 997821,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 9,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 3,
+                "3": 51
+              },
+              "progress": {
+                "10": 26180,
+                "30": 161618,
+                "100": 405754,
+                "150": 702821
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            }
+          ]
+        },
+        {
+          "name": "無装備・最深層",
+          "deathRate": 0.1277777777777778,
+          "medianFirstKit": null,
+          "medianFullKit": null,
+          "fullKitReached": 0,
+          "medianNet": 469617,
+          "meanSpent": 633333.3333333334,
+          "meanPurchases": 0,
+          "lowCashRounds": 0,
+          "nakedRounds": 900,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 13
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 59
+            },
+            "4": {
+              "reached": 2,
+              "medianRound": 57
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 756150,
+              "gross": 1051150,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 18,
+                "3": 67
+              },
+              "progress": {
+                "10": 24541,
+                "30": 27997,
+                "100": 587197,
+                "150": 756150
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 463407,
+              "gross": 758407,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 16,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 13,
+                "3": 67
+              },
+              "progress": {
+                "10": 37032,
+                "30": 111777,
+                "100": 71152,
+                "150": 463407
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 2064621,
+              "gross": 3359621,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 13,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 20,
+                "3": 56,
+                "4": 57
+              },
+              "progress": {
+                "10": 17068,
+                "30": 37899,
+                "100": 1868487,
+                "150": 2064621
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 216316,
+              "gross": 511316,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 32,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 22,
+                "3": 111
+              },
+              "progress": {
+                "10": 35368,
+                "30": 39947,
+                "100": 243526,
+                "150": 216316
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            },
+            {
+              "cash": 1940939,
+              "gross": 3235939,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 1300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 10,
+                "3": 52,
+                "4": 88
+              },
+              "progress": {
+                "10": 9195,
+                "30": 191876,
+                "100": 1872144,
+                "150": 1940939
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 4
+            },
+            {
+              "cash": 469617,
+              "gross": 764617,
+              "purchases": 0,
+              "resales": 0,
+              "spent": 300000,
+              "deaths": 18,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 150,
+              "firstKit": null,
+              "fullKit": null,
+              "levels": {
+                "2": 6,
+                "3": 59
+              },
+              "progress": {
+                "10": 14085,
+                "30": 68974,
+                "100": 168519,
+                "150": 469617
+              },
+              "kitCounts": {
+                "naked": 150
+              },
+              "level": 3
+            }
+          ]
+        },
+        {
+          "name": "探索型",
+          "deathRate": 0.02,
+          "medianFirstKit": 1,
+          "medianFullKit": 45,
+          "fullKitReached": 6,
+          "medianNet": 792126,
+          "meanSpent": 466666.6666666667,
+          "meanPurchases": 19440,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 11
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 44
+            },
+            "4": {
+              "reached": 1,
+              "medianRound": 45
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 653306,
+              "gross": 959513,
+              "purchases": 12390,
+              "resales": 1183,
+              "spent": 300000,
+              "deaths": 1,
+              "lostValue": 854,
+              "low": 0,
+              "minCash": 4843,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 54,
+              "levels": {
+                "2": 12,
+                "3": 53
+              },
+              "progress": {
+                "10": 52104,
+                "30": 106586,
+                "100": 298564,
+                "150": 654160
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 12,
+                "ITM-00527,ITM-00012": 41,
+                "ITM-00527,ITM-00566": 97
+              },
+              "level": 3
+            },
+            {
+              "cash": 3540802,
+              "gross": 4858649,
+              "purchases": 24030,
+              "resales": 1183,
+              "spent": 1300000,
+              "deaths": 4,
+              "lostValue": 3570,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 45,
+              "levels": {
+                "2": 11,
+                "3": 44,
+                "4": 45
+              },
+              "progress": {
+                "10": 41021,
+                "30": 170763,
+                "100": 3274383,
+                "150": 3541656
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 11,
+                "ITM-00527,ITM-00012": 33,
+                "ITM-00527,ITM-00566": 106
+              },
+              "level": 4
+            },
+            {
+              "cash": 374633,
+              "gross": 685160,
+              "purchases": 16710,
+              "resales": 1183,
+              "spent": 300000,
+              "deaths": 2,
+              "lostValue": 1862,
+              "low": 0,
+              "minCash": 3766,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 61,
+              "levels": {
+                "2": 15,
+                "3": 60
+              },
+              "progress": {
+                "10": 34027,
+                "30": 113871,
+                "100": 121976,
+                "150": 375487
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 15,
+                "ITM-00527,ITM-00012": 45,
+                "ITM-00527,ITM-00566": 90
+              },
+              "level": 3
+            },
+            {
+              "cash": 811097,
+              "gross": 1128284,
+              "purchases": 23370,
+              "resales": 1183,
+              "spent": 300000,
+              "deaths": 4,
+              "lostValue": 3416,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 49,
+              "levels": {
+                "2": 4,
+                "3": 48
+              },
+              "progress": {
+                "10": 56796,
+                "30": 152159,
+                "100": 351267,
+                "150": 811951
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 4,
+                "ITM-00527,ITM-00012": 44,
+                "ITM-00527,ITM-00566": 102
+              },
+              "level": 3
+            },
+            {
+              "cash": 791272,
+              "gross": 1101139,
+              "purchases": 16050,
+              "resales": 1183,
+              "spent": 300000,
+              "deaths": 2,
+              "lostValue": 1708,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 35,
+              "levels": {
+                "2": 8,
+                "3": 34
+              },
+              "progress": {
+                "10": 71771,
+                "30": 227332,
+                "100": 594365,
+                "150": 792126
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 8,
+                "ITM-00527,ITM-00012": 26,
+                "ITM-00527,ITM-00566": 116
+              },
+              "level": 3
+            },
+            {
+              "cash": 903549,
+              "gross": 1221456,
+              "purchases": 24090,
+              "resales": 1183,
+              "spent": 300000,
+              "deaths": 5,
+              "lostValue": 3584,
+              "low": 0,
+              "minCash": 4686,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 29,
+              "levels": {
+                "2": 12,
+                "3": 28
+              },
+              "progress": {
+                "10": 32352,
+                "30": 14670,
+                "100": 677760,
+                "150": 904403
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00011": 12,
+                "ITM-00527,ITM-00012": 16,
+                "ITM-00527,ITM-00566": 122
+              },
+              "level": 3
+            }
+          ]
+        },
+        {
+          "name": "隠密・生存型",
+          "deathRate": 0,
+          "medianFirstKit": 1,
+          "medianFullKit": 14,
+          "fullKitReached": 6,
+          "medianNet": 102335,
+          "meanSpent": 633333.3333333334,
+          "meanPurchases": 6090,
+          "lowCashRounds": 0,
+          "nakedRounds": 0,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 13
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 102
+            },
+            "4": {
+              "reached": 2,
+              "medianRound": 14
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 30909,
+              "gross": 331936,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 1712,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 24,
+              "levels": {
+                "2": 22,
+                "3": 131
+              },
+              "progress": {
+                "10": 28813,
+                "30": 48306,
+                "100": 203835,
+                "150": 32267
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 23,
+                "ITM-00527,ITM-00012,ITM-00463": 127
+              },
+              "level": 3
+            },
+            {
+              "cash": 100977,
+              "gross": 402004,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 13,
+                "3": 110
+              },
+              "progress": {
+                "10": 22977,
+                "30": 76408,
+                "100": 247067,
+                "150": 102335
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 13,
+                "ITM-00527,ITM-00012,ITM-00463": 137
+              },
+              "level": 3
+            },
+            {
+              "cash": 68317,
+              "gross": 369344,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 3102,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 16,
+              "levels": {
+                "2": 14,
+                "3": 121
+              },
+              "progress": {
+                "10": 45894,
+                "30": 68994,
+                "100": 215608,
+                "150": 69675
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 15,
+                "ITM-00527,ITM-00012,ITM-00463": 135
+              },
+              "level": 3
+            },
+            {
+              "cash": 117383,
+              "gross": 418410,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4513,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 35,
+              "levels": {
+                "2": 33,
+                "3": 102
+              },
+              "progress": {
+                "10": 23960,
+                "30": 52412,
+                "100": 235549,
+                "150": 118741
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 34,
+                "ITM-00527,ITM-00012,ITM-00463": 116
+              },
+              "level": 3
+            },
+            {
+              "cash": 1702708,
+              "gross": 3003735,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 1300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 13,
+              "levels": {
+                "2": 12,
+                "3": 13,
+                "4": 14
+              },
+              "progress": {
+                "10": 34722,
+                "30": 1271169,
+                "100": 1618976,
+                "150": 1704066
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 12,
+                "ITM-00527,ITM-00012,ITM-00463": 138
+              },
+              "level": 4
+            },
+            {
+              "cash": 1612601,
+              "gross": 2913628,
+              "purchases": 6090,
+              "resales": 63,
+              "spent": 1300000,
+              "deaths": 0,
+              "lostValue": 0,
+              "low": 0,
+              "minCash": 4594,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 14,
+              "levels": {
+                "2": 13,
+                "3": 14,
+                "4": 15
+              },
+              "progress": {
+                "10": 13517,
+                "30": 1297021,
+                "100": 1479924,
+                "150": 1613959
+              },
+              "kitCounts": {
+                "ITM-00527,ITM-00008": 13,
+                "ITM-00527,ITM-00012,ITM-00463": 137
+              },
+              "level": 4
+            }
+          ]
+        },
+        {
+          "name": "戦闘型",
+          "deathRate": 0.05888888888888889,
+          "medianFirstKit": 1,
+          "medianFullKit": 41,
+          "fullKitReached": 6,
+          "medianNet": 801571,
+          "meanSpent": 800000,
+          "meanPurchases": 88795,
+          "lowCashRounds": 0,
+          "nakedRounds": 2,
+          "levels": {
+            "2": {
+              "reached": 6,
+              "medianRound": 10
+            },
+            "3": {
+              "reached": 6,
+              "medianRound": 40
+            },
+            "4": {
+              "reached": 3,
+              "medianRound": 46
+            },
+            "5": {
+              "reached": 0,
+              "medianRound": null
+            }
+          },
+          "runs": [
+            {
+              "cash": 389432,
+              "gross": 823037,
+              "purchases": 139830,
+              "resales": 1225,
+              "spent": 300000,
+              "deaths": 13,
+              "lostValue": 28364,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 77,
+              "levels": {
+                "2": 4,
+                "3": 76
+              },
+              "progress": {
+                "10": 50959,
+                "30": 93453,
+                "100": 138313,
+                "150": 392470
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 5,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 71,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 74
+              },
+              "level": 3
+            },
+            {
+              "cash": 3278625,
+              "gross": 4635670,
+              "purchases": 63270,
+              "resales": 1225,
+              "spent": 1300000,
+              "deaths": 7,
+              "lostValue": 10500,
+              "low": 0,
+              "minCash": 5000,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 46,
+              "levels": {
+                "2": 21,
+                "3": 45,
+                "4": 46
+              },
+              "progress": {
+                "10": 27933,
+                "30": 48782,
+                "100": 3077779,
+                "150": 3281663
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 21,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 24,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 105
+              },
+              "level": 4
+            },
+            {
+              "cash": 1414348,
+              "gross": 2760053,
+              "purchases": 51930,
+              "resales": 1225,
+              "spent": 1300000,
+              "deaths": 7,
+              "lostValue": 7854,
+              "low": 0,
+              "minCash": 4804,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 57,
+              "levels": {
+                "2": 21,
+                "3": 55,
+                "4": 129
+              },
+              "progress": {
+                "10": 19419,
+                "30": 135911,
+                "100": 346428,
+                "150": 1417386
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 21,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 35,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 94
+              },
+              "level": 4
+            },
+            {
+              "cash": 798533,
+              "gross": 1199018,
+              "purchases": 106710,
+              "resales": 1225,
+              "spent": 300000,
+              "deaths": 9,
+              "lostValue": 20636,
+              "low": 0,
+              "minCash": 2575,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 40,
+              "levels": {
+                "2": 21,
+                "3": 39
+              },
+              "progress": {
+                "10": 33440,
+                "30": 150723,
+                "100": 511084,
+                "150": 801571
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 22,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 17,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 111
+              },
+              "level": 3
+            },
+            {
+              "cash": 651954,
+              "gross": 1054500,
+              "purchases": 110220,
+              "resales": 2674,
+              "spent": 300000,
+              "deaths": 11,
+              "lostValue": 20006,
+              "low": 0,
+              "minCash": 1614,
+              "naked": 2,
+              "firstKit": 1,
+              "fullKit": 41,
+              "levels": {
+                "2": 10,
+                "3": 40
+              },
+              "progress": {
+                "10": 23298,
+                "30": 238465,
+                "100": 421731,
+                "150": 654992
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 16,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 32,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 100,
+                "naked": 2
+              },
+              "level": 3
+            },
+            {
+              "cash": 2480000,
+              "gross": 3834585,
+              "purchases": 60810,
+              "resales": 1225,
+              "spent": 1300000,
+              "deaths": 6,
+              "lostValue": 9926,
+              "low": 0,
+              "minCash": 1078,
+              "naked": 0,
+              "firstKit": 1,
+              "fullKit": 32,
+              "levels": {
+                "2": 3,
+                "3": 31,
+                "4": 32
+              },
+              "progress": {
+                "10": 21661,
+                "30": 77222,
+                "100": 2276188,
+                "150": 2483038
+              },
+              "kitCounts": {
+                "ITM-00305,ITM-00527": 4,
+                "ITM-00340,ITM-00463,ITM-00490,ITM-00527": 27,
+                "ITM-00340,ITM-00476,ITM-00489,ITM-00527,ITM-00012": 119
+              },
+              "level": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
