@@ -93,17 +93,17 @@ test('A05 real merchant, gacha and exploration settlement adapters share invento
 
 const replace=slice('async function replaceGameState(candidate,reason){','async function importSaveFile(file){');
 test('A05 save replacement backs up old state, resets runtime only after durable commit, and blocks on conflicts',async()=>{
- function harness(fail){
+ function harness(fail,uiFail=false){
   const calls=[],old={cash:'123',inv:[{uid:1}],_saveRev:4},candidate={cash:'456',inv:[{uid:2}],_saveRev:1};
-  const h=new Function('old','candidate','fail','calls',`
+  const h=new Function('old','candidate','fail','calls','uiFail',`
    let state=JSON.parse(JSON.stringify(old)),storageReady=true,storageReplacing=false,actionPersisting=false,storageSaving=false,storageError='',storageMode='indexeddb',lastCommittedRev=4,saveDB={},storageDirty=false,storageHasLoaded=true;
    let selected=new Set(),arcadeSelected=new Map(),arcadeResult,lastPull=[],pullModal,detailModal,active='explore',gachaSelectedType;
    const dirtyItems=new Map(),deletedItems=new Set(),window={explorationResetRuntime:()=>calls.push('reset-runtime')};
    const validateSaveFile=x=>JSON.parse(JSON.stringify(x)),downloadSave=x=>calls.push(['backup',x.cash]),writeFullDB=async(db,next,opts)=>{calls.push(['write',next.cash,opts.expectedRev,opts.previous.cash]);if(fail)throw Error(fail)};
-   const storePointer=()=>calls.push('pointer'),renderStorageGate=()=>calls.push('gate'),render=()=>calls.push('render'),toast=()=>{},item=id=>({id}),gachaResumableModal=()=>null;
+   const storePointer=()=>calls.push('pointer'),renderStorageGate=()=>calls.push('gate'),render=()=>{calls.push('render');if(uiFail)throw Error('UI exception after commit')},toast=()=>{},item=id=>({id}),gachaResumableModal=()=>null;
    ${replace}
    return {replaceGameState,status:()=>({state,storageReady,storageMode,lastCommittedRev}),candidate};
-  `)(old,candidate,fail,calls);
+  `)(old,candidate,fail,calls,uiFail);
   return {...h,calls};
  }
  let h=harness(null);assert.equal(await h.replaceGameState(h.candidate,'restore'),true);
@@ -113,6 +113,9 @@ test('A05 save replacement backs up old state, resets runtime only after durable
  assert.equal(h.status().state.cash,'123');assert.ok(!h.calls.includes('reset-runtime'));
  h=harness('別のタブのセーブ更新');assert.equal(await h.replaceGameState(h.candidate,'restore'),false);
  assert.equal(h.status().state.cash,'123');assert.equal(h.status().storageReady,false);assert.equal(h.status().storageMode,'blocked');assert.ok(!h.calls.includes('reset-runtime'));
+ h=harness(null,true);assert.equal(await h.replaceGameState(h.candidate,'restore'),true);
+ assert.equal(h.status().state.cash,'456');assert.equal(h.status().state._saveRev,5);assert.equal(h.status().lastCommittedRev,5);assert.equal(h.status().storageReady,false);assert.equal(h.status().storageMode,'blocked');assert.ok(h.calls.includes('reset-runtime'));
+
 });
 
 const arcadeSource=fs.readFileSync(path.join(__dirname,'..','arcade.js'),'utf8');
@@ -126,4 +129,49 @@ test('A05 delayed roulette settlement waits for another commit and runtime reset
  h.arcadeSettle();assert.equal(h.status().settlements,0);assert.ok(h.status().pending);
  const oldToken=h.begin();h.arcadeResetRuntime();assert.equal(h.status().rolling,false);assert.ok(h.status().token>oldToken);assert.equal(h.status().selection,0);assert.ok(h.status().pending);
  h.ready();h.arcadeSettle();h.arcadeSettle();assert.equal(h.status().settlements,1);assert.equal(h.status().pending,null);
+});
+
+const merchantValidation=slice('function validateMerchantSave(x){','function validateSaveFile(x){');
+const combine=slice('function combineSplit(meta,inv){','function openSaveDB(){');
+test('V2.15.7 startup merchant validation rejects broken core assets but allows explicit raid-only repair',()=>{
+ const it={id:'T'};const h=new Function('it',`
+ const VERSION=1,ITEM_BY_ID=new Map([[it.id,it]]),QNAME=['低','中','高','最高'];
+ const validSave=x=>!!(x&&x.v===VERSION&&Array.isArray(x.inv)&&x.disc&&typeof x.disc==='object'&&typeof x.cash==='string');
+ ${merchantValidation}
+ ${combine}
+ return {validateMerchantSave,combineSplit};
+ `)(it);
+ const good={v:1,cash:'123',inv:[{uid:1,id:'T',q:1}],disc:{T:{qty:1,best:1}},choiceRun:{broken:true},_saveRev:2};
+ assert.equal(h.validateMerchantSave(good),good);
+ for(const patch of [{cash:'-1'},{cash:'abc'},{disc:[]},{disc:{T:{qty:0,best:1}}},{inv:[{uid:1,id:'UNKNOWN',q:1}]},{inv:[{uid:1,id:'T',q:5}]},{inv:[good.inv[0],good.inv[0]]},{_saveRev:-1},{_saveRev:Number.MAX_SAFE_INTEGER}]){
+  assert.throws(()=>h.validateMerchantSave({...good,...patch}));
+ }
+ assert.throws(()=>h.combineSplit(null,good.inv));
+ assert.equal(h.combineSplit(null,[]),null);
+});
+const retryCode=slice('async function retryStorage(){','function syncTickets(');
+test('V2.15.7 concurrent retries share one write and post-commit UI failure retains new revision',async()=>{
+ let resolve;const read=new Promise(r=>{resolve=r}),calls=[];
+ const h=new Function('read','calls',`
+ let state={_saveRev:5,inv:[]},storageMode='unsaved',saveDB={},lastCommittedRev=4,storageReady=false,storageError='',storageHasLoaded=true,storageDirty=true,storageReplacing=false,storageSaving=false,actionPersisting=false;
+ const dirtyItems=new Map(),deletedItems=new Set(),readSplitDB=()=>read,writeFullDB=async()=>calls.push('write'),storePointer=()=>{},render=()=>{throw Error('UI fail')},renderStorageGate=()=>{};
+ ${retryCode}
+ return {retryStorage,status:()=>({storageMode,storageReady,lastCommittedRev,storageDirty})};
+ `)(read,calls);
+ const first=h.retryStorage();await h.retryStorage();resolve({_saveRev:4});await first;
+ assert.deepEqual(calls,['write']);assert.equal(h.status().lastCommittedRev,5);assert.equal(h.status().storageMode,'blocked');assert.equal(h.status().storageReady,false);assert.equal(h.status().storageDirty,false);
+});
+test('V2.15.7 local-only retry retains revision and refuses changed local data',async()=>{
+ function harness(rev){
+  const writes=[];
+  const h=new Function('rev','writes',`
+   let state={_saveRev:5,inv:[]},storageMode='unsaved',saveDB=null,lastCommittedRev=4,storageReady=false,storageError='',storageHasLoaded=true,storageDirty=true,storageReplacing=false,storageSaving=false,actionPersisting=false;
+   const window={},STORAGE='save',localStorage={setItem:(k,v)=>writes.push(JSON.parse(v))},legacySave=()=>({data:{_saveRev:rev},pointer:false});
+   const dirtyItems=new Map(),deletedItems=new Set(),render=()=>{},renderStorageGate=()=>{};
+   ${retryCode}
+   return {retryStorage,status:()=>({storageMode,storageReady,lastCommittedRev,storageDirty})};
+  `)(rev,writes);return {...h,writes};
+ }
+ let h=harness(4);await h.retryStorage();assert.equal(h.writes.length,1);assert.equal(h.status().storageMode,'local');assert.equal(h.status().lastCommittedRev,5);
+ h=harness(6);await h.retryStorage();assert.equal(h.writes.length,0);assert.equal(h.status().storageReady,false);
 });
