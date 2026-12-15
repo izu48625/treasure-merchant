@@ -87,6 +87,10 @@ function validate(c,lookup){
  function row(x){const it=x&&lookup(x.id);return !!it&&(c.catalogVersion!==1||catalogMatches(x,it))&&(x.unappraised===undefined||x.unappraised===true&&s.appraisal===1&&Core.appraisalRoll(s.initialSeed,x.tid)===x.q&&x.value===Math.max(0,Math.round(Number(it.base||0)*Core.QUALITY_FACTORS[x.q])))&&integer(x.tid,1,s.nextTid-1)&&integer(x.q,0,3)&&typeof x.name==='string'&&x.name===it.name&&rarityMatches(x,it)&&x.band===Core.CFG.bands[Core.legacyBand[x.rarity]]&&Number.isFinite(x.kg)&&x.kg>=.1&&x.kg<=100&&integer(x.value,0,Number.MAX_SAFE_INTEGER)}
  if(!Array.isArray(s.loot)||s.loot.length>80||!s.loot.every(row)||!unique(s.loot.map(x=>x.tid)))return false;
  if(s.cargoReview!==undefined&&(s.cargoDecision!==1||s.status!=='playing'||!Array.isArray(s.cargoReview)||!s.cargoReview.length||!unique(s.cargoReview)||!s.cargoReview.every(t=>s.loot.some(x=>x.tid===t))||Core.weight(s)<=s.gear.capacity))return false;
+ if(s.report!==undefined){
+  const r=s.report,keys=['search','stealth','fight','move','retreat','other'];
+  if(s.cargoDecision!==1||!r||r.v!==1||!integer(r.maxDepth,Core.depth(s),3)||!integer(r.damage,0,6300)||!r.actions||Object.keys(r.actions).length!==keys.length||!keys.every(k=>integer(r.actions[k],0,s.turns))||keys.reduce((n,k)=>n+r.actions[k],0)!==s.turns||!integer(r.failedRetreats,0,r.actions.retreat)||!integer(r.traded,0,s.turns)||!Array.isArray(r.discarded)||r.discarded.length>99||!r.discarded.every(row)||!unique(r.discarded.map(x=>x.tid))||r.discarded.some(x=>s.loot.some(y=>x.tid===y.tid)||s.abandoned?.some(y=>x.tid===y.tid)))return false;
+ }
  if(!Array.isArray(s.safe)||s.safe.length>2||!unique(s.safe)||!s.safe.every(t=>s.loot.some(x=>x.tid===t))||s.loot.filter(x=>s.safe.includes(x.tid)).reduce((n,x)=>n+x.kg,0)>2+1e-9)return false;
  if(s.last?.playerText!==undefined&&(typeof s.last.playerText!=='string'||s.last.playerText.length>300))return false;
   if(!Array.isArray(s.log)||s.log.length>40||!s.log.every(x=>integer(x.turn,0,s.turns)&&typeof x.text==='string'&&x.text.length<=300))return false;
@@ -113,7 +117,23 @@ function appraise(c,rev){
  if(!pending(c)||c.rev!==rev||c.rev>=Number.MAX_SAFE_INTEGER-1)return null;
  return {checkpoint:{...c,rev:c.rev+1,appraised:true},reward:c.run.recovered.filter(x=>x.unappraised).map(x=>({id:x.id,q:x.q}))};
 }
-const api=Object.freeze({active,pending,valid,reserved,merchantReserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
+// Recent history is metadata only: never used to grant assets. Pending appraisal stores estimates.
+function reportSummary(c){
+ if(!c?.settled||!c.run||!Array.isArray(c.run.recovered))return null;
+ const s=c.run,waiting=pending(c),r=s.report,risk=c.gearRiskValue??null,loss=s.status==='lost'?risk:0;
+ const value=Core.estimateTotal(s.recovered,!waiting);
+ return {id:c.id,status:s.status,waiting,turns:s.turns,seconds:300-s.remaining,depth:r?.maxDepth??null,damage:r?.damage??null,role:Core.buildRole(s.gear),recovered:s.recovered.length,forfeited:s.forfeited.length,abandoned:s.abandoned?.length||0,discarded:r?.discarded.length??null,gearLost:s.status==='lost'?c.riskUids.length:0,gearLoss:loss,value,net:loss===null?null:value.map(v=>v-loss)};
+}
+function historyValid(rows){
+ try{return Array.isArray(rows)&&rows.length<=30&&unique(rows.map(x=>x.id))&&rows.every(x=>x&&typeof x.id==='string'&&x.id.length>0&&x.id.length<=96&&['escaped','lost'].includes(x.status)&&typeof x.waiting==='boolean'&&integer(x.turns,0,63)&&integer(x.seconds,0,300)&&(x.depth===null||integer(x.depth,0,3))&&(x.damage===null||integer(x.damage,0,6300))&&typeof x.role==='string'&&x.role.length<=80&&['recovered','forfeited','abandoned'].every(k=>integer(x[k],0,80))&&(x.discarded===null||integer(x.discarded,0,99))&&integer(x.gearLost,0,9)&&(x.gearLoss===null||integer(x.gearLoss,0,Number.MAX_SAFE_INTEGER))&&Array.isArray(x.value)&&x.value.length===2&&x.value.every(v=>integer(v,0,Number.MAX_SAFE_INTEGER))&&x.value[0]<=x.value[1]&&(x.gearLoss===null?x.net===null:Array.isArray(x.net)&&x.net.length===2&&x.net.every((v,i)=>v===x.value[i]-x.gearLoss)));}catch(_){return false}
+}
+function recordHistory(rows,c){
+ const entry=reportSummary(c);if(!entry)return rows;
+ const base=historyValid(rows)?rows:[],i=base.findIndex(x=>x.id===entry.id);
+ if(i>=0){if(!base[i].waiting&&entry.waiting)return base;const next=base.slice();next[i]=entry;return next}
+ return [entry,...base].slice(0,30);
+}
+const api=Object.freeze({reportSummary,historyValid,recordHistory,active,pending,valid,reserved,merchantReserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
 root.TreasureChoiceSession=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

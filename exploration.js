@@ -4305,7 +4305,7 @@ function choiceBegin(seed){
  const riskValue=risk.reduce((sum,uid)=>{const row=state.inv.find(x=>x.uid===uid);return sum+(row?choiceGearValue(row):0)},0);
  if(risk.length&&(!window.confirm||!window.confirm('持込装備'+risk.length+'点（基準評価額 '+riskValue.toLocaleString()+'G）は死亡時に失います。出撃しますか？')))return;
  const id=window.crypto?.randomUUID?.()||String(Date.now())+'-'+String(seed);
- const c=S.begin(state.choiceRun,id,seed,gear,risk,true,true,true,true,true,5);
+ const c=S.begin(state.choiceRun,id,seed,gear,risk,true,true,true,true,true,6);
  if(!c)return;c.catalogVersion=1;c.gearRiskValue=riskValue;
  if(!S.valid(c,choiceCatalogItem))return;
  state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
@@ -4323,17 +4323,17 @@ function choiceAdvance(rev,action,tid){
   for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
  }
  // The terminal marker and inventory/collection delta are persisted in the same save transaction.
- state.choiceRun=next.checkpoint;saveWithCommit(()=>render());
+ state.choiceRun=next.checkpoint;if(result)state.choiceHistory=S.recordHistory(state.choiceHistory,state.choiceRun);saveWithCommit(()=>render());
 }
 function choiceAppraise(rev){
  const S=window.TreasureChoiceSession,c=state.choiceRun;
  if(!S||!storageReady||actionPersisting||!S.valid(c,choiceCatalogItem)||!S.pending(c))return;
  const result=S.appraise(c,rev);if(!result||!S.valid(result.checkpoint,choiceCatalogItem))return;
  for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
- state.choiceRun=result.checkpoint;saveWithCommit(()=>render());
+ state.choiceRun=result.checkpoint;state.choiceHistory=S.recordHistory(state.choiceHistory,state.choiceRun);saveWithCommit(()=>render());
 }
 function choiceUI(){
- if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,gear:choiceLoadout,equipment:choiceEquipment,equip:choiceEquip,loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点'+(EQUIP_SLOTS.some(slot=>gearItem(slot)?.entry.replica)?' ／ 複製品あり：増分性能60%、対装甲・専用道具の固有効果なし':'')+' ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
+ if(!choicePreview&&window.TreasureChoiceUI&&window.TreasureChoiceSession)choicePreview=window.TreasureChoiceUI.create(choiceCatalog(),{get:()=>state.choiceRun,valid:()=>!window.TreasureChoiceSession.recoveryNeeded(state.choiceRun,choiceCatalogItem,state.inv),begin:choiceBegin,advance:choiceAdvance,appraise:choiceAppraise,extras:choiceExtras,toggleExtra:choiceToggleExtra,gear:choiceLoadout,equipment:choiceEquipment,equip:choiceEquip,history:()=>state.choiceHistory||[],loadout:()=>{const g=choiceLoadout();return window.TreasureChoiceCore.buildRole(g)+(window.TreasureChoiceCore.toolIds(g).length?' ／ 専用行動：'+window.TreasureChoiceCore.toolIds(g).map(id=>window.TreasureChoiceCore.FIELD_TOOLS[id].title).join('・'):'')+' ／ 装備 '+(equippedUids().length+choiceExtras().selected.length)+'点'+(EQUIP_SLOTS.some(slot=>gearItem(slot)?.entry.replica)?' ／ 複製品あり：増分性能60%、対装甲・専用道具の固有効果なし':'')+' ／ 探索 '+g.search+' ／ 隠密 '+g.stealth+' ／ 戦闘 '+g.fight+' ／ 撤退 '+g.retreat+' ／ 索敵 '+g.scan+' ／ 防御 '+g.defense+' ／ 容量 '+g.capacity+'kg ／ 装備重量 '+g.carriedKg.toFixed(1)+'kg'}});
  return choicePreview;
 }
 function contents(){

@@ -163,3 +163,6 @@
 .choice-minimal .choice-odds-hint{font-size:11px;color:#b6c0bd;text-align:center;margin:0;line-height:1.2;flex-shrink:0}
 .choice-minimal .choice-scene-info .choice-context-log{font-size:11px;color:#c6cfc8;margin:4px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-height:480px) and (orientation:landscape){.choice-minimal .choice-odds-hint{grid-column:2;grid-row:3;align-self:start}.choice-minimal .choice-actions{padding-top:15px}}
+
+/* V2.17 concise tutorial and result/history cards */
+.choice-guide{padding:10px;border:1px solid #a18d66;border-radius:7px;margin:8px 0;line-height:1.6}.choice-guide h2,.choice-report h2{font-size:17px;margin:0 0 6px}.choice-guide ol{padding-left:21px;margin:6px 0}.choice-guide li{margin-bottom:6px;font-size:13px}.choice-guide p{font-size:12px;margin:6px 0}.choice-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}.choice-report-grid>div{padding:8px;border:1px solid #a18d6666;border-radius:5px;overflow-wrap:anywhere}.choice-report-grid small,.choice-history-row small{display:block;font-size:11px;line-height:1.5}.choice-report-grid strong{display:block;font-size:18px;font-variant-numeric:tabular-nums}.choice-history-row{border-top:1px solid #a18d6666;padding:7px 0;overflow-wrap:anywhere}.choice-history-row strong{font-size:13px}
