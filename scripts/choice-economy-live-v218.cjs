@@ -84,7 +84,21 @@ function benchmark(C,items,rules,{accounts=6,rounds=150,invest='all',saleBps=100
  }
  return {version:'V2.18D',accounts,rounds,invest,saleBps,stock:stock.map(r=>({...r,price:Number(rules.equipmentShopQuote({cash:'999999999',merchantLevel:5,seq:1,inv:[],disc:{}},r.id,1).fee)})),strategies:summary};
 }
-module.exports={benchmark,productionRules,plans,catalogFrom};
+// Analytical pre-pity valuation at base-quality prices; not a realized draw.
+function gachaAudit(html,pilot,map){
+ const a=html.indexOf('const ITEMS='),b=html.indexOf('];',a);
+ const items=[...JSON.parse(html.slice(a+12,b+1)),...pilot.items,map.item,...map.variants].filter(x=>!x.v2Only);
+ const w=JSON.parse(html.match(/const BASE_WEIGHTS=(\[[^\]]+\])/)[1]),total=w.reduce((n,x)=>n+x,0);
+ const means=RARITY.map((r,i)=>{
+  const pool=items.filter(x=>x.rarity===r);
+  if(!pool.length)throw Error('empty rarity pool '+r);
+  const quality=i>=4?1.24:1.066;
+  return pool.reduce((n,x)=>n+x.base,0)/pool.length*quality;
+ });
+ const normalDrawExpectedBase=means.reduce((n,x,i)=>n+x*w[i]/total,0);
+ return {testFree:/const TEST_FREE_GACHA\s*=\s*true/.test(html),normalDrawExpectedBase,luxuryTenExpectedBaseWithoutPity:9*normalDrawExpectedBase+.99*means[5]+.01*means[6]};
+}
+module.exports={benchmark,productionRules,plans,catalogFrom,gachaAudit};
 if(require.main===module){
  const fs=require('node:fs'),path=require('node:path'),read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
  const C=require('../choice-exploration-core.js'),pilot=require('../equipment-pilot.js'),map=require('../exploration-map-item.js'),html=read('index.html'),exp=read('exploration.js'),items=catalogFrom(html,exp,pilot,map);
