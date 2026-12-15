@@ -457,11 +457,6 @@ function validateMerchantSave(x){
  }
  // Normal boot validates core assets but preserves corrupt raid records for explicit repair.
  if(x._saveRev!==undefined&&(!Number.isSafeInteger(x._saveRev)||x._saveRev<0||x._saveRev>=Number.MAX_SAFE_INTEGER-1))throw Error('保存リビジョンが不正です。');
- return x;
-}
-function validateSaveFile(x){
- validateMerchantSave(x);
- if(x.choiceRun!=null&&(typeof window==='undefined'||!window.TreasureChoiceSession?.valid(x.choiceRun,window.TreasureChoiceCatalogItem||item)||window.TreasureChoiceSession.active(x.choiceRun)&&(!x.choiceRun.riskUids.every(uid=>x.inv.some(row=>row.uid===uid))||x.exploreRun?.status==='playing')))throw new Error('新探索の途中記録が不正です。');
  if(x.arcadeFreeDay!==undefined&&(typeof x.arcadeFreeDay!=='string'||(x.arcadeFreeDay!==''&&!/^\d{4}-\d{2}-\d{2}$/.test(x.arcadeFreeDay))))throw new Error('無料抽選の記録が不正です。');
  if(x.arcadeSlotPending!==undefined&&x.arcadeSlotPending!==null&&!arcadeValidPending(x.arcadeSlotPending))throw new Error('スロットの途中記録が不正です。');
  if(x.arcadeLastResult!==undefined&&x.arcadeLastResult!==null&&!arcadeLastResultValid(x.arcadeLastResult))throw new Error('遊技場の前回の結果が不正です。');
@@ -478,6 +473,11 @@ function validateSaveFile(x){
   if(['legacyQty','gachaQty','replicaQty'].every(k=>d[k]!==undefined)&&d.legacyQty+d.gachaQty+d.replicaQty+(d.exploreQty||0)!==d.qty)throw new Error('累計入手数と内訳が一致しません。');
   for(const k of ['firstObt','lastObt'])if(d[k]!==undefined&&d[k]!==null&&(!Number.isSafeInteger(d[k])||d[k]<=0))throw new Error('図鑑の日時形式が不正です：'+k);
  }
+ return x;
+}
+function validateSaveFile(x){
+ validateMerchantSave(x);
+ if(x.choiceRun!=null&&(typeof window==='undefined'||!window.TreasureChoiceSession?.valid(x.choiceRun,window.TreasureChoiceCatalogItem||item)||window.TreasureChoiceSession.active(x.choiceRun)&&(!x.choiceRun.riskUids.every(uid=>x.inv.some(row=>row.uid===uid))||x.exploreRun?.status==='playing')))throw new Error('新探索の途中記録が不正です。');
  return normalizeSave(x)
 }
 function metaFrom(x){const {inv,...meta}=x;return {...meta,__split:2,_inventoryCount:inv.length}}
@@ -527,8 +527,9 @@ async function exportStoredSave(backup=false){
  let db=saveDB,opened=false;
  try{if(!db){db=await openSaveDB();opened=true}const stored=backup?await readReplacementBackup(db):await readSplitDB(db);
   if(!stored)throw Error('保存済みデータがありません');
-  const checked=validateSaveFile(JSON.parse(JSON.stringify(stored)));
-  downloadSave(checked,'treasure-'+(backup?'before-replacement':'committed')+'-'+Date.now()+'.json');toast('保存済みデータを書き出しました');
+  // Export raw committed bytes logically unchanged even when strict validation rejects a damaged checkpoint.
+  let invalid=false;try{validateSaveFile(JSON.parse(JSON.stringify(stored)))}catch(_){invalid=true}
+  downloadSave(stored,'treasure-'+(backup?'before-replacement':'committed')+(invalid?'-unvalidated':'')+'-'+Date.now()+'.json');toast(invalid?'不正な記録を含む保存を未検証バックアップとして書き出しました。直接復元はできない場合があります。':'保存済みデータを書き出しました');
  }catch(e){toast('保存済みデータを取得できません：'+(e?.message||String(e)))}finally{if(opened)db.close()}
 }
 function writeFullDB(db,data,{previous=null,expectedRev=null}={}){
@@ -677,7 +678,7 @@ async function replaceGameState(candidate,reason){
   storageReplacing=false;
   if(committed){
    // The durable transaction is final. UI errors may not revive old assets.
-   state=next;lastCommittedRev=next._saveRev;dirtyItems.clear();deletedItems.clear();storageDirty=false;storageHasLoaded=true;storageReady=false;storageMode='blocked';
+   state=next;storageHasLoaded=true;storageReady=false;storageMode='blocked';
    storageError='保存の入替は完了しましたが画面の更新に失敗しました。再読み込みしてください：'+(e?.message||String(e));renderStorageGate();return true;
   }
   storageError='入替を中止しました：'+(e?.message||String(e));state=previous;
