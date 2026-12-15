@@ -13,6 +13,8 @@ const ARCADE_BETS=[100,1000,10000,100000,1000000];
 const ARCADE_SYMBOLS=['🪙','🎟️','🎁','💎','👑'];
 let arcadeSpinToken=0;
 let arcadeMode='challenge',arcadeTarget='',arcadeSelected=new Map(),arcadePage=1,arcadeBet=1000,arcadeResult=null,arcadeRarity='all',arcadeSort='rarity',arcadeVisual=null,arcadeRolling=false,arcadeWheelAngle=0;
+// Invalidate delayed animations when a saved state is replaced or reloaded. Sealed outcomes live only in the save.
+function arcadeResetRuntime(){++arcadeSpinToken;arcadeRolling=false;arcadeVisual=null;arcadeSelected.clear();arcadePage=1;arcadeWheelAngle=0;}
 function arcadeSlotOutcome(rolls){
  const kinds=new Set(rolls).size;
  if(kinds===3)return {kind:'miss',mult:0};
@@ -232,7 +234,7 @@ function arcadeValidRoulettePending(p){
   (p.reward===undefined||arcadeSealedRewardValid(p.reward,ARCADE_ROULETTE[p.index])));
 }
 function arcadeSettle(){
- if(!storageReady||arcadeRolling)return;
+ if(!storageReady||arcadeRolling||(typeof actionPersisting!=='undefined'&&actionPersisting))return;
  const pending=state.arcadeRoulettePending;
  if(!pending||!arcadeValidRoulettePending(pending))return;
  const picked=ARCADE_ROULETTE[pending.index],bet=BigInt(pending.bet);
