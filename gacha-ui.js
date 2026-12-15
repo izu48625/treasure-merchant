@@ -128,15 +128,15 @@ function gachaUIView(){
   gachaVaultHTML(type)+
   '<p class="tm-room-caption">'+a.description+'</p>'+
   '<div class="tm-gacha-actions '+(lux?'is-lux':'')+'">'+controls+'</div>'+
-  (!state.freeUsed?'<button class="tm-first-pull" data-gacha="normal" data-count="10" data-mode="intro"><span>WELCOME GIFT</span><strong>初回限定・無料10連</strong></button>':'')+
+  (!state.freeUsed?'<button class="tm-first-pull" data-gacha="normal" data-count="10" data-mode="intro"><span>WELCOME GIFT</span><strong>初回限定・無料10連（N〜R）</strong></button>':'')+
   '<div class="tm-gacha-pity"><div><span>SR以上保証まで</span><strong>'+(50-state.draws%50)+'回</strong></div><div><span>SSR以上保証まで</span><strong>'+(100-state.draws%100)+'回</strong></div></div>'+
   '</section>'+
   '<div class="tm-gacha-options"><button class="tm-gacha-quick" data-gacha-quick="1" aria-pressed="'+gachaQuickMode+'">'+(gachaQuickMode?'結果即表示：ON':'結果即表示：OFF')+'</button><span>演出省略・まとめて開封に対応</span></div>'+
   last+
   '<details class="tm-gacha-rates"><summary>排出率・鑑定権利・ルール</summary>'+ticketMeter()+
-  '<p class="small">'+(TEST_FREE_GACHA?'現在は無料テスト中。正式版でのガチャ権利の取得方法は開発中。':'鑑定権利とGを使用します。')+'</p>'+
+  '<p class="small">'+(TEST_FREE_GACHA?'現在は無料テスト中。正式版でのガチャ権利の取得方法は開発中。':'鑑定権利とゲーム内Gを使用します。初回無料枠はN60%・C30%・R10%（周期保証なし）。')+'</p>'+
   '<div class="rate-grid">'+RARITY.map((r,i)=>'<div class="rate-item"><span>'+badge(r)+'</span><strong>'+(BASE_WEIGHTS[i]/10000).toFixed(1)+'%</strong></div>').join('')+'</div>'+
-  '<p class="small">通常・歴史・現代はレアリティ内で対象ジャンルを優先します。累計50回目はSR以上、100回目はSSR以上を保証。高級10連は9個の通常枠とUR以上確定枠1つ（UR99%・EX1%）。</p></details>'+
+  '<p class="small">通常・歴史・現代はレアリティ内で対象ジャンルを優先します。有料枠は累計50回目にSR以上、100回目にSSR以上を保証。高級10連は9個の通常枠とUR以上確定枠1つ（UR99%・EX1%）。</p></details>'+
   '<div class="page-context-actions"><button class="btn" data-tab="gallery">図鑑を開く</button></div>'+
   '</div>';
 }
