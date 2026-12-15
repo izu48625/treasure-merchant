@@ -130,7 +130,7 @@ function historyValid(rows){
 function recordHistory(rows,c){
  const entry=reportSummary(c);if(!entry)return rows;
  const base=historyValid(rows)?rows:[],i=base.findIndex(x=>x.id===entry.id);
- if(i>=0){const next=base.slice();next[i]=entry;return next}
+ if(i>=0){if(!base[i].waiting&&entry.waiting)return base;const next=base.slice();next[i]=entry;return next}
  return [entry,...base].slice(0,30);
 }
 const api=Object.freeze({reportSummary,historyValid,recordHistory,active,pending,valid,reserved,merchantReserved,recoveryNeeded,recoveryPlan,begin,advance,appraise});
