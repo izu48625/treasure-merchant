@@ -38,7 +38,7 @@ function create(items,session=null){
   if(labels[type]||['move','deeper','back','observe','rest','escape-exit','escape-secret'].includes(type)||type.startsWith('event:')||type.startsWith('npc:')||type.startsWith('tool:')||type.startsWith('map:')||type.startsWith('search:')||type.startsWith('gear:')){if(session)session.advance(Number(data.rev),type);else trialRun=Core.step(run,type,catalog)||run;panel='';}
  }
  function metric(label,num,max,kind=''){return '<div class="choice-meter '+kind+'"><span>'+label+'</span><strong>'+num+'</strong><meter min="0" max="'+max+'" value="'+num+'"></meter></div>'}
- function extraPanel(){if(!session?.extras)return '';const data=session.extras();return '<details class="choice-profile"><summary>追加探索道具 '+data.selected.length+'/2</summary><p>出撃時の追加重量・死亡ロスト対象。同系統の道具は重複不可。選択はこの画面限り。</p>'+data.options.map(x=>button('extra:'+x.uid,esc(x.name)+' '+x.kg.toFixed(1)+'kg'+(x.selected?' ／ 選択中':' ／ 追加'),x.disabled&&!x.selected)).join('')+'</details>'}
+ function extraPanel(){if(!session?.extras)return '';const data=session.extras();return '<details class="choice-profile"><summary>追加探索道具 '+data.selected.length+'/2</summary><p>出撃時の追加重量・死亡ロスト対象。同系統の道具は重複不可。選択は保存され、生還後も維持されます。外すには選択中の道具をタップ。</p>'+data.options.map(x=>button('extra:'+x.uid,esc(x.name)+' '+x.kg.toFixed(1)+'kg'+(x.selected?' ／ 選択中':' ／ 追加'),x.disabled&&!x.selected)).join('')+'</details>'}
  function guide(){
   return '<section class="choice-guide"><h2>初めての財宝探索</h2><ol><li><b>探索</b>：財宝を発見。敵が出たら隠密・戦闘を選択。</li><li><b>保護</b>：バッグを開き、大切な財宝を安全ポーチへ（2点・合計2kg）。</li><li><b>撤退</b>：帰路の必要時間と成功率を確認。時間切れでは通常財宝を放棄する場合があります。</li><li><b>鑑定・売却</b>：帰還後は未鑑定品を鑑定して図鑑へ登録。売却は商会の所持品から。</li></ol><p>死亡すると持込装備を失います。まずは無装備・浅層で早めに帰りましょう。考えている間は時間が進みません。</p></section>';
  }
