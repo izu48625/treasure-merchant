@@ -1640,6 +1640,7 @@ function settleRun(outcome,reason=''){
    markDelete(row.uid);return false;
   });
   for(const slot of EQUIP_SLOTS)if(exposed.has(Number(state.exploreEquip?.[slot])))state.exploreEquip[slot]=0;
+  if(state.exploreExtraUids?.length)state.exploreExtraUids=state.exploreExtraUids.filter(uid=>!exposed.has(uid));
  }
  for(const reward of recovered){
   const it=item(reward.id);
@@ -4677,6 +4678,7 @@ document.body.addEventListener('change',e=>{
   const next=gearStats(proposed);
   // Switching away from a backpack increases encumbrance instead of blocking equipment changes.
   state.exploreEquip=proposed;
+ if(state.exploreExtraUids?.length)state.exploreExtraUids=choiceExtras().selected;
   run.stats=next;run.player.hp=Math.min(next.maxHp,Math.max(1,Math.round(run.player.hp/previous.maxHp*next.maxHp)));
   if(uid&&!(run.riskUids||[]).includes(uid))run.riskUids.push(uid);
   stageRunCheckpoint();
@@ -4692,6 +4694,7 @@ document.body.addEventListener('change',e=>{
   t.value=String(state.exploreEquip?.[kind]||0);return;
  }
  state.exploreEquip=proposed;
+ if(state.exploreExtraUids?.length)state.exploreExtraUids=choiceExtras().selected;
  saveWithCommit(()=>render());
 });
 document.addEventListener('keydown',e=>{
