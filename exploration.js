@@ -4263,19 +4263,19 @@ function choiceBlocked(){const c=state.choiceRun;return c!=null&&(!window.Treasu
 function choiceCatalogItem(id){const it=item(id);return it?{id:it.id,name:it.name,rarity:it.rarity,group:it.group,base:it.base,kg:weightTenths(it.id)/10}:undefined}
 window.TreasureChoiceCatalogItem=choiceCatalogItem;
 function choiceCatalog(){return ITEMS.map(it=>choiceCatalogItem(it.id))}
-let choiceExtraUids=[];
 function choiceExtras(){
  const Core=window.TreasureChoiceCore,used=new Set(equippedUids()),tool=gearItem('tool'),primary=tool?.entry.replica?null:tool?.it.id,primaryAction=Core.FIELD_TOOLS[primary]?.action;
  const candidates=state.inv.filter(row=>!row.locked&&!row.replica&&!used.has(row.uid)&&Object.hasOwn(Core.FIELD_TOOLS,row.id)&&Core.FIELD_TOOLS[row.id].action!==primaryAction);
  const chosen=[],actions=new Set();
- for(const uid of choiceExtraUids){const r=candidates.find(x=>x.uid===uid),a=r&&Core.FIELD_TOOLS[r.id].action;if(r&&!actions.has(a)&&chosen.length<2){chosen.push(r);actions.add(a)}}
- choiceExtraUids=chosen.map(r=>r.uid);
- return {selected:choiceExtraUids.slice(),options:candidates.map(r=>({uid:r.uid,name:item(r.id).name,kg:weightTenths(r.id)/10,selected:choiceExtraUids.includes(r.uid),disabled:chosen.length>=2||actions.has(Core.FIELD_TOOLS[r.id].action)}))};
+ for(const uid of (state.exploreExtraUids||[])){const r=candidates.find(x=>x.uid===uid),a=r&&Core.FIELD_TOOLS[r.id].action;if(r&&!actions.has(a)&&chosen.length<2){chosen.push(r);actions.add(a)}}
+ const ids=chosen.map(r=>r.uid);
+ return {selected:ids,options:candidates.map(r=>({uid:r.uid,name:item(r.id).name,kg:weightTenths(r.id)/10,selected:ids.includes(r.uid),disabled:!ids.includes(r.uid)&&(chosen.length>=2||actions.has(Core.FIELD_TOOLS[r.id].action))}))};
 }
 function choiceToggleExtra(uid){
- if(choiceBlocked()||actionPersisting)return;
- const x=choiceExtras().options.find(r=>r.uid===uid);if(!x)return;
- if(x.selected)choiceExtraUids=choiceExtraUids.filter(v=>v!==uid);else if(!x.disabled)choiceExtraUids.push(uid);
+ if(!storageReady||storageReplacing||choiceBlocked()||actionPersisting||['playing','claimed'].includes(state.exploreRun?.status)||run?.status==='playing'||run?.status==='saving')return;
+ const data=choiceExtras(),x=data.options.find(r=>r.uid===uid);if(!x||(!x.selected&&x.disabled))return;
+ state.exploreExtraUids=x.selected?data.selected.filter(v=>v!==uid):[...data.selected,uid];
+ saveWithCommit(()=>render());
 }
 function choiceLoadout(){
  const entries=EQUIP_SLOTS.map(slot=>{const g=gearItem(slot);if(!g)return null;const p=pilotDefinition(g);return {slot,id:g.it.id,kg:weightTenths(g.it.id)/10,effect:p?.effect,style:p?.style,replica:!!g.entry.replica}}).filter(Boolean);
@@ -4296,7 +4296,7 @@ function choiceEquip(slot,uid){
  const row=uid&&state.inv.find(x=>x.uid===uid),it=row&&item(row.id);
  if(uid&&(!row||row.locked||!it||!GEAR_RULES[slot].match(it)))return;
  const next={...(state.exploreEquip||{}),[slot]:uid};if(duplicateEquipmentUid(next))return;
- state.exploreEquip=next;choiceExtras();saveWithCommit(()=>render());
+ state.exploreEquip=next;state.exploreExtraUids=choiceExtras().selected;saveWithCommit(()=>render());
 }
 function choiceBegin(seed){
  const S=window.TreasureChoiceSession;if(!S||!storageReady||actionPersisting||choiceBlocked()||run?.status==='playing'||run?.status==='saving'||state.exploreRun?.status==='playing'||state.exploreRun?.status==='claimed')return;
@@ -4308,7 +4308,7 @@ function choiceBegin(seed){
  const c=S.begin(state.choiceRun,id,seed,gear,risk,true,true,true,true,true,6);
  if(!c)return;c.catalogVersion=1;c.gearRiskValue=riskValue;
  if(!S.valid(c,choiceCatalogItem))return;
- state.choiceRun=c;choiceExtraUids=[];saveWithCommit(()=>render());
+ state.choiceRun=c;state.exploreExtraUids=choiceExtras().selected;saveWithCommit(()=>render());
 }
 function choiceAdvance(rev,action,tid){
  const S=window.TreasureChoiceSession,c=state.choiceRun;
@@ -4320,6 +4320,7 @@ function choiceAdvance(rev,action,tid){
   const lost=new Set(result.lostUids);
   state.inv=state.inv.filter(row=>{if(!lost.has(row.uid))return true;markDelete(row.uid);return false});
   for(const slot of EQUIP_SLOTS)if(lost.has(Number(state.exploreEquip?.[slot])))state.exploreEquip[slot]=0;
+  state.exploreExtraUids=(state.exploreExtraUids||[]).filter(uid=>!lost.has(uid));
   for(const reward of result.reward)receive(item(reward.id),reward.q,false,'explore');
  }
  // The terminal marker and inventory/collection delta are persisted in the same save transaction.
@@ -4387,7 +4388,7 @@ function contents(){
  '<p class="exp-caption">出口から手ぶらでも脱出可能。再読み込み後は一時停止状態で復帰します。途中撤退は持込装備ロスト対象です。</p></section>';
 }
 // A successful save replacement/reload must retire old live exploration state without settling it against the new inventory.
-window.explorationResetRuntime=()=>{stopLoop();run=null;choicePreview=null;choicePreviewOpen=false;choiceExtraUids=[];facilityPreviewOpen=false;};
+window.explorationResetRuntime=()=>{stopLoop();run=null;choicePreview=null;choicePreviewOpen=false;facilityPreviewOpen=false;};
 window.explorationScreen=contents;
 window.explorationAfterRender=()=>{
  if(choicePreviewOpen&&active==='explore'){document.body.classList.remove('exp-immersive');stopLoop();return;}
