@@ -14,11 +14,11 @@ test('malformed checkpoint validation returns false instead of throwing',()=>{
 test('reserved raid UIDs are excluded from real arcade groups and stale stake is not consumed',()=>{
  const state={choiceRun:begin(),inv:[{uid:1,id:'T0',q:1},{uid:2,id:'T0',q:1}],favorites:[]};
  const deleted=[],messages=[];
- const a=new Function('window','state','item','RARITY','storageReady','toast','confirm','markDelete','selected','short','quality','receive','saveWithCommit','render','active',read('arcade.js')+'\nreturn {arcadeGroups,arcadeChallenge,select:(key,n)=>{arcadeTarget="T0";arcadeSelected.set(key,n)}};')({TreasureChoiceSession:S,crypto:{getRandomValues:a=>{a[0]=9999;return a}}},state,lookup,['N'],true,m=>messages.push(m),()=>true,uid=>deleted.push(uid),new Set(),String,()=>1,()=>{},fn=>fn(),()=>{},'arcade');
+ const a=new Function('window','state','item','RARITY','storageReady','toast','confirm','markDelete','selected','short','quality','receive','saveWithCommit','render','active','const storageReplacing=false,actionPersisting=false,merchantUpgradeBlocked=()=>!!state.choiceRun,QM=[700,1000,1600,2800],price=it=>BigInt(it.base);\n'+read('arcade.js')+'\nreturn {arcadeGroups,arcadeChallenge,select:(key,n)=>{arcadeTarget="T0";arcadeSelected.set(key,n)}};')({TreasureChoiceSession:S,crypto:{getRandomValues:a=>{a[0]=9999;return a}}},state,lookup,['N'],true,m=>messages.push(m),()=>true,uid=>deleted.push(uid),new Set(),String,()=>1,()=>{},fn=>fn(),()=>{},'arcade');
  assert.equal(S.reserved(state.choiceRun,1),true);assert.equal(S.reserved(state.choiceRun,2),false);
- let groups=a.arcadeGroups();assert.deepEqual(groups[0].uids,[2]);a.select(groups[0].key,2);a.arcadeChallenge();assert.deepEqual(deleted,[2]);assert.deepEqual(state.inv.map(x=>x.uid),[1]);
+ let groups=a.arcadeGroups();assert.deepEqual(groups[0].uids,[2]);a.select(groups[0].key,2);a.arcadeChallenge();assert.deepEqual(deleted,[]);assert.equal(state.inv.length,2);state.choiceRun=null;a.arcadeChallenge();assert.deepEqual(deleted,[1,2]);assert.deepEqual(state.inv,[]);
  assert.deepEqual(a.arcadeGroups(),[]);
- state.choiceRun=null;assert.deepEqual(a.arcadeGroups()[0].uids,[1]);
+ assert.deepEqual(a.arcadeGroups(),[]);
 });
 test('repair is permitted only for missing equipment or malformed checkpoint, preserves merchant assets',()=>{
  const state={cash:'100',inv:[{uid:1,id:'T0',q:1}],disc:{T0:{qty:1}},choiceRun:begin()};
