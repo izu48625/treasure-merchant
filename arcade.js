@@ -73,13 +73,21 @@ function arcadeGroups(){
  }
  return [...map.values()].sort((a,b)=>RARITY.indexOf(a.it.rarity)-RARITY.indexOf(b.it.rarity)||a.it.id.localeCompare(b.it.id)||a.q-b.q);
 }
+// Stakes cannot exceed immediate liquidation or quality-adjusted base value.
+// The target is valued at a conservative bound on expected future sale value.
+function arcadeStakeUnit(g){
+ const base=BigInt(g.it.base)*BigInt(QM[g.q])*BigInt(g.replica?450:1000)/1000000n;
+ const market=price(g.it,g.q,g.replica),basis=base>0n?base:1n;
+ return market<basis?market:basis;
+}
+function arcadeTargetValue(it){return (BigInt(it.base)*31n+9n)/10n}
 function arcadeStake(groups){
  const rows=[],ids=[];let amount=0n,count=0;
  for(const g of groups){
-  const n=Math.max(0,Math.min(g.uids.length,Number(arcadeSelected.get(g.key)||0)));
+  const raw=Number(arcadeSelected.get(g.key)||0),n=Number.isSafeInteger(raw)?Math.max(0,Math.min(g.uids.length,raw)):0;
   if(!n)continue;
   count+=n;
-  const oneValue=BigInt(g.it.base)*(g.replica?45n:100n)/100n;
+  const oneValue=arcadeStakeUnit(g);
   const subtotal=oneValue*BigInt(n);
   amount+=subtotal;rows.push({key:g.key,n:n,amount:subtotal});
   for(let i=0;i<n;i++)ids.push(g.uids[i]);
@@ -126,13 +134,14 @@ function arcadeFinish(mode,success,message,detail,reels,slotPrize){
  saveWithCommit(()=>{render();if(mode==='スロット'&&typeof slotUIAfterOutcome==='function'&&active==='arcade')slotUIAfterOutcome(arcadeResult)});
 }
 function arcadeChallenge(){
- if(!storageReady)return;
+ if(!storageReady||storageReplacing||actionPersisting||arcadeRolling||merchantUpgradeBlocked())return;
  const it=item(arcadeTarget);
  const stake=arcadeStake(arcadeGroups());
  if(!it||it.v2Only||!stake.count)return toast('獲得可能な目標財宝と投入アイテムを選択してください');
- const chance=arcadeOdds(stake.amount,it.base,9000);
+ const chance=arcadeOdds(stake.amount,arcadeTargetValue(it),9000);
  if(!chance)return toast('成功確率0.01%以上になるまで投入品を増やしてください');
- if(!confirm('財宝大勝負\n目標：'+it.name+'\n投入数：'+stake.count.toLocaleString('ja-JP')+'点\n基本金額合計：'+short(stake.amount)+'\n成功確率：'+(chance/100).toFixed(2)+'%\n\n成功・失敗のどちらも投入品は完全に消滅します。図鑑の発見履歴だけ残ります。実行しますか？'))return;
+ if(!confirm('財宝大勝負\n目標：'+it.name+'\n投入数：'+stake.count.toLocaleString('ja-JP')+'点\n投入換算額合計：'+short(stake.amount)+'\n成功確率：'+(chance/100).toFixed(2)+'%\n\n成功・失敗のどちらも投入品は完全に消滅します。図鑑の発見履歴だけ残ります。実行しますか？'))return;
+ if(!storageReady||storageReplacing||actionPersisting||arcadeRolling||merchantUpgradeBlocked()||arcadeTarget!==it.id)return;
  const fresh=arcadeStake(arcadeGroups());
  if(fresh.count!==stake.count||fresh.amount!==stake.amount||fresh.ids.join(',')!==stake.ids.join(','))return toast('所持品が変化しました。選択を確認してください');
  const used=new Set(fresh.ids);
@@ -320,13 +329,13 @@ function arcadeAction(t){
  if(action==='slot')return arcadeSlot();
 }
 function arcadeTargetBox(it){
- return '<div class="arcade-target-box">'+img(it)+'<div><strong>'+esc(it.name)+' '+badge(it.rarity)+'</strong><div class="small">基本金額：'+short(BigInt(it.base))+'</div><div class="tiny">獲得時の品質は抽選</div></div></div>';
+ return '<div class="arcade-target-box">'+img(it)+'<div><strong>'+esc(it.name)+' '+badge(it.rarity)+'</strong><div class="small">基本金額：'+short(BigInt(it.base))+'</div><div class="tiny">目標換算額：'+short(arcadeTargetValue(it))+' ／ 獲得時の品質は抽選</div></div></div>';
 }
 function arcadeChallengeView(){
  const selectedTarget=item(arcadeTarget),eligible=arcadeNewPool();
  const target=selectedTarget&&!selectedTarget.v2Only?selectedTarget:eligible.find(x=>x.rarity==='SSR')||eligible[0];
  arcadeTarget=target.id;
- const groups=arcadeGroups(),stake=arcadeStake(groups),chance=arcadeOdds(stake.amount,target.base,9000);
+ const groups=arcadeGroups(),stake=arcadeStake(groups),chance=arcadeOdds(stake.amount,arcadeTargetValue(target),9000);
  const filtered=groups.filter(g=>arcadeRarity==='all'||g.it.rarity===arcadeRarity);
  if(arcadeSort==='owned')filtered.sort((a,b)=>b.uids.length-a.uids.length);
  if(arcadeSort==='base')filtered.sort((a,b)=>a.it.base-b.it.base);
@@ -336,7 +345,7 @@ function arcadeChallengeView(){
   const n=Math.min(g.uids.length,arcadeSelected.get(g.key)||0);
   const attrs=' data-arcade="change" data-key="'+esc(g.key)+'"';
   return '<div class="arcade-stake-row" role="row">'+
-    '<div class="arcade-stake-info" role="cell">'+img(g.it)+'<div class="arcade-stake-name"><b title="'+esc(g.it.name)+'">'+esc(g.it.name)+'</b><small>'+g.it.rarity+' / '+QNAME[g.q]+(g.replica?' / 複製':'')+'</small></div></div>'+
+    '<div class="arcade-stake-info" role="cell">'+img(g.it)+'<div class="arcade-stake-name"><b title="'+esc(g.it.name)+'">'+esc(g.it.name)+'</b><small>'+g.it.rarity+' / '+QNAME[g.q]+(g.replica?' / 複製':'')+' / 換算 '+short(arcadeStakeUnit(g))+'</small></div></div>'+
     '<span class="arcade-stake-have" role="cell">'+g.uids.length+'</span>'+
     '<strong class="arcade-stake-count" role="cell">'+n+'</strong>'+
     '<div class="arcade-stake-buttons" role="cell">'+
@@ -349,12 +358,12 @@ function arcadeChallengeView(){
  return '<section class="panel"><div class="panelhead"><strong>⚔️ 財宝大勝負</strong><span class="tiny">アイテムを賭ける</span></div>'+
   '<p class="small">不要な財宝を何個でも投入可能。成功時は目標の財宝1個を獲得。失敗時は何も獲得できず、<b>成功・失敗のどちらでも投入品は完全消滅</b>。</p>'+
   '<label class="filter-label arcade-target">獲得したい財宝<select id="arcadeTarget">'+arcadeOptions(target.id)+'</select></label>'+arcadeTargetBox(target)+
-  '<div class="arcade-summary"><div><small>投入数</small><strong>'+stake.count.toLocaleString()+'点</strong></div><div><small>投入基本金額</small><strong>'+short(stake.amount)+'</strong></div><div><small>成功確率</small><strong>'+(chance/100).toFixed(2)+'%</strong></div></div>'+
+  '<div class="arcade-summary"><div><small>投入数</small><strong>'+stake.count.toLocaleString()+'点</strong></div><div><small>投入換算額</small><strong>'+short(stake.amount)+'</strong></div><div><small>成功確率</small><strong>'+(chance/100).toFixed(2)+'%</strong></div></div>'+
   '<div class="progress"><span style="width:'+(chance/100)+'%"></span></div>'+
-  '<p class="tiny">確率＝投入品の基本金額合計／目標品の基本金額×90%（最大90%）。品質・相場変動は確率に無関係。複製品は45%換算。確率0.01%未満は挑戦不可。</p>'+
+  '<p class="tiny">確率＝投入換算額／目標換算額×90%（最大90%）。投入品は品質・複製を反映した基準額と現在売価の低い方。目標は基準額の3.1倍（端数切上げ）。確率0.01%未満は挑戦不可。</p>'+
   '<div class="btns"><button class="btn smallbtn" data-arcade="quick-n">N全部</button><button class="btn smallbtn" data-arcade="quick-c">C全部</button><button class="btn smallbtn" data-arcade="quick">N/C全部</button><button class="btn smallbtn" data-arcade="clear">解除</button></div>'+ 
   '<div class="arcade-mini-filters"><label>レア度<select id="arcadeRarityFilter"><option value="all">すべて</option>'+RARITY.map(r=>'<option value="'+r+'"'+(arcadeRarity===r?' selected':'')+'>'+r+'</option>').join('')+'</select></label><label>並び順<select id="arcadeSort"><option value="rarity"'+(arcadeSort==='rarity'?' selected':'')+'>低レア順</option><option value="owned"'+(arcadeSort==='owned'?' selected':'')+'>所持数順</option><option value="base"'+(arcadeSort==='base'?' selected':'')+'>基本金額順</option></select></label></div>'+
-  '<p class="tiny">保護品・お気に入りは投入対象から除外します。「1個残し」は同じ品質・複製区分の行から1個残します。</p><div class="arcade-stake-list" role="table" aria-label="財宝の投入一覧"><div class="arcade-stake-head" role="row"><span role="columnheader">財宝</span><span role="columnheader">所持</span><span role="columnheader">投入</span><span role="columnheader">操作</span></div>'+(shown.map(row).join('')||'<p class="small">投入可能な財宝がありません。ガチャで集めてください。</p>')+'</div>'+
+  '<p class="tiny">保護品・お気に入りは投入対象から除外します。「1個残し」は同じ品質・複製区分の行から1個残します。</p><div class="arcade-stake-list" role="table" aria-label="財宝の投入一覧"><div class="arcade-stake-head" role="row"><span role="columnheader">財宝</span><span role="columnheader">所持</span><span role="columnheader">投入</span><span role="columnheader">操作</span></div>'+(shown.map(row).join('')||'<p class="small">投入可能な財宝がありません。探索などで集めてください。</p>')+'</div>'+
   (filtered.length>shown.length?'<button class="btn full" data-arcade="more">さらに表示（残り'+(filtered.length-shown.length)+'組）</button>':'')+
   '<button class="btn primary full" data-arcade="challenge" '+(!stake.count||!chance?'disabled':'')+'>成功確率 '+(chance/100).toFixed(2)+'%で挑戦</button></section>';
 }
@@ -370,7 +379,7 @@ function arcadeRouletteView(){
   (spin?'<div class="arcade-loop-actions"><button class="btn primary full" disabled>🎡 回転中…</button><button class="btn full arcade-loop-skip" data-arcade="roulette-skip">結果へ（演出を省略）</button></div>':
    '<button class="btn primary full arcade-loop-main" data-arcade="roulette-settle">🎉 結果を確認する</button>'):
   '<button class="btn primary full arcade-loop-main" data-arcade="roulette" '+(cash()<BigInt(arcadeBet)?'disabled':'')+'>'+(arcadeResult?.mode==='ルーレット'?'🔁 同じ賭け金でもう一度':'🎡 ルーレットを回す')+'</button>';
- const odds='<details class="arcade-loop-disclosure"><summary>当選確率とルールを見る</summary><div class="arcade-odds">'+ARCADE_ROULETTE.map(o=>'<div><span>'+o.label+'</span><b>'+(o.w/100).toFixed(2)+'%</b></div>').join('')+'</div><p class="tiny">ガチャ権利は1,000Gにつき1回分（最低1・最大50）。財宝は基本金額が投入額の5倍以下から抽選。候補がなければ2倍G。現在の無料ガチャ試作版では権利を消費しません。</p></details>';
+ const odds='<details class="arcade-loop-disclosure"><summary>当選確率とルールを見る</summary><div class="arcade-odds">'+ARCADE_ROULETTE.map(o=>'<div><span>'+o.label+'</span><b>'+(o.w/100).toFixed(2)+'%</b></div>').join('')+'</div><p class="tiny">ガチャ権利は1,000Gにつき1回分（最低1・最大50）。財宝は基本金額が投入額の5倍以下から抽選。候補がなければ2倍G。ガチャには権利に加えてゲーム内Gが必要です。</p></details>';
  return '<section class="panel arcade-loop-panel"><div class="panelhead"><strong>🎡 商会ルーレット</strong><span class="tiny">約8.5秒・22回転以上</span></div>'+
   wheel+'<p class="tiny arcade-loop-message">'+(spin?'回転中です。そのまま停止を待つか、周回用に演出を省略できます。':'賭け金を選んで回そう。結果の後は同じ賭け金のまま続けられます。')+'</p>'+
   (!pending?arcadeBetView():'<p class="small arcade-loop-wager">投入済み：<b class="gold">'+short(BigInt(pending.bet))+'</b></p>')+
