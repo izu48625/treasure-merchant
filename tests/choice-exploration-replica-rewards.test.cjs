@@ -29,7 +29,7 @@ const items=[{id:'A',name:'normal',base:100,rarity:'N'},{id:'M',name:'exclusive'
 const src=fs.readFileSync(path.join(__dirname,'..','arcade.js'),'utf8');
 function arcadeHarness(catalog=items){
  const state={inv:[{uid:1,id:'A',q:1}],favorites:[]},messages=[],deleted=[];
- const a=new Function('ITEMS','ITEM_BY_ID','item','state','window','storageReady','toast','markDelete','esc','RARITY',src+'\nreturn {arcadeNewPool,arcadeOptions,arcadeItemPrize,arcadeSealReward,arcadeSealedRewardValid,arcadeLegacyReward,setTarget:id=>{arcadeTarget=id;arcadeSelected.set("A|1|0",1)},arcadeChallenge};')(catalog,new Map(catalog.map(i=>[i.id,i])),id=>catalog.find(i=>i.id===id),state,{crypto:{getRandomValues:a=>{a[0]=1;return a}}},true,m=>messages.push(m),uid=>deleted.push(uid),String,['N','SR']);
+ const a=new Function('ITEMS','ITEM_BY_ID','item','state','window','storageReady','toast','markDelete','esc','RARITY','const storageReplacing=false,actionPersisting=false,merchantUpgradeBlocked=()=>false,QM=[700,1000,1600,2800],price=it=>BigInt(it.base);\n'+src+'\nreturn {arcadeNewPool,arcadeOptions,arcadeItemPrize,arcadeSealReward,arcadeSealedRewardValid,arcadeLegacyReward,setTarget:id=>{arcadeTarget=id;arcadeSelected.set("A|1|0",1)},arcadeChallenge};')(catalog,new Map(catalog.map(i=>[i.id,i])),id=>catalog.find(i=>i.id===id),state,{crypto:{getRandomValues:a=>{a[0]=1;return a}}},true,m=>messages.push(m),uid=>deleted.push(uid),String,['N','SR']);
  return {...a,state,messages,deleted}
 }
 test('new arcade prizes and targets exclude exploration exclusive items',()=>{
