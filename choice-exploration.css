@@ -172,3 +172,9 @@
 
 /* V2.21A: expose existing loot tendencies without crowding the action grid. */
 .choice-room-guide{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;line-height:1.5;margin:4px 0;color:#ead8b5}.choice-room-guide span{overflow-wrap:anywhere}.choice-sites span small{display:block;font-size:10px;font-weight:normal;line-height:1.4;overflow-wrap:anywhere}.choice-search-compare{display:grid;gap:5px}.choice-method-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(98px,auto);gap:8px;align-items:center;border-top:1px solid #a18d6655;padding:8px 0}.choice-method-row>div{min-width:0;overflow-wrap:anywhere}.choice-method-row strong,.choice-method-row small{display:block}.choice-method-row small{font-size:11px;line-height:1.5}.choice-method-row button.choice-method-select{min-height:44px;white-space:normal;margin:0;max-width:100%}.choice-moves button{white-space:normal;overflow-wrap:anywhere}
+
+/* V2.21B: show optional outcome detail in the existing situation sheet. */
+.choice-effects{margin:8px 0 2px;border-top:1px solid #a18d6666;padding-top:2px}
+.choice-effects summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:12px;font-weight:600}
+.choice-effects summary::after{content:'＋';margin-left:auto}.choice-effects[open] summary::after{content:'−'}
+.choice-effect-row{padding:6px 0;border-top:1px solid #a18d6633;font-size:12px}.choice-effect-row p{margin:3px 0;line-height:1.45;overflow-wrap:anywhere}

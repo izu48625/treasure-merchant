@@ -8,6 +8,24 @@ const labels={search:'探索',stealth:'隠密',fight:'戦闘',retreat:'撤退'};
 const desc={search:'財宝発見／敵・罠の危険',stealth:'警戒低下・敵回避／時間消費',fight:'敵の排除・戦利品／負傷',retreat:'持ち帰り／失敗時は負傷・再挑戦'};
 const intelNames={clue:'金庫情報',key:'金庫の鍵',exit:'非常出口',secret:'隠し通路',trapKnown:'罠の知識',panelOff:'警報解除',dossier:'家宝の目録'};
 const intelText=flags=>flags.map(f=>esc(intelNames[f]||f)).join('・')||'なし';
+const npcBehavior={'慎重型':'早めの撤退を優先','財宝型':'財宝を集め、奥へ進む','戦闘型':'警備や他の探索者と争いやすい','略奪型':'財宝を持つ探索者を狙いやすい','熟練型':'奥の部屋を目指しやすい','協力型':'協力交渉が得意','ギャンブラー':'深部と長時間の探索を好む'};
+const signed=n=>n>0?'＋'+n:String(n);
+function effectText(e){
+ const parts=[];
+ if(e.reward)parts.push((e.minBand+'以上')+' 最大'+e.reward+'点');
+ if(e.flags.length)parts.push('取得：'+intelText(e.flags));
+ if(e.known.length)parts.push('取得済：'+intelText(e.known));
+ if(e.consume.length)parts.push('消費：'+intelText(e.consume));
+ if(e.hp)parts.push('体力'+signed(e.hp));
+ if(e.alert)parts.push('警戒'+signed(e.alert));
+ if(e.fatigue)parts.push('疲労'+signed(e.fatigue));
+ if(e.enemy)parts.push('敵出現');
+ return parts.join('／')||'変化なし';
+}
+function eventDetails(s,choices){
+ const rows=choices.filter(c=>c.allowed).map(c=>'<div class="choice-effect-row"><b>'+esc(c.label)+'</b>'+Core.eventOutcomeDetails(s,c).map(e=>'<p>'+e.label+' '+e.rate+'%：'+effectText(e)+'</p>').join('')+'</div>');
+ return rows.length?'<details class="choice-effects"><summary>結果別の報酬・代償</summary><p>行動直後の変化（NPC・環境を除く）。回収数は生存・積載状況によります。</p>'+rows.join('')+'</details>':'';
+}
 function create(items,session=null){
  const catalog=items.filter(it=>it&&typeof it.id==='string'&&Core.legacyBand[it.rarity]!==undefined);
  let trialRun=null,panel='',panelRaid=null,trialAppraised=false,gearSlot='',gearPage=0,guideOpen=null,historyOpen=false;
@@ -121,10 +139,10 @@ function create(items,session=null){
   const gearPanel=gearActions.map(p=>button(p.action,esc(p.gearTactic.title)+' '+p.p+'%・'+p.cost+'秒<small>'+esc(p.gearTactic.hint)+'</small>')).join('');
   const tactical=s.tactics?'<div class="choice-tactical">'+(s.tactics.observed?'<p>弱点確認済み：次の戦闘＋'+s.tactics.observed+'ポイント</p>':'')+[['observe','敵を観察','弱点発見で次の戦闘が有利'],['rest','休息','疲労−28／体力＋5／警戒＋3']].map(([a,n,desc])=>{const p=Core.preview(s,a);return p.allowed?button(a,n+' '+p.p+'%・'+p.cost+'秒<small>'+desc+'</small>'):''}).join('')+'</div>':'';
   const profile='<details class="choice-profile"><summary>'+esc(Core.buildRole(s.gear))+'・装備性能</summary><p>探索 '+s.gear.search+' ／ 隠密 '+s.gear.stealth+' ／ 戦闘 '+s.gear.fight+' ／ 撤退 '+s.gear.retreat+' ／ 索敵 '+(s.gear.scan||0)+' ／ 防御 '+s.gear.defense+' ／ 装備重量 '+s.gear.carriedKg+'kg'+(s.gear.armorBonus?' ／ 対重装＋'+s.gear.armorBonus:'')+(s.gear.noise?' ／ 戦闘時警戒＋'+s.gear.noise:'')+(s.gearBalance===1?' ／ ダメージ軽減 '+s.gear.defense*2.5+'%'+(Core.armorPenalty(s)?' ／ 重装による隠密−'+Core.armorPenalty(s)+'pt':''):'')+'</p></details>';
-  const eventPanel=s.events?'<div class="choice-events">'+Core.eventOptions(s).map(e=>'<section class="choice-event"><h3>'+esc(e.title)+'</h3><p>'+esc(e.text)+'</p>'+e.choices.map(c=>button(c.action,esc(c.label)+' '+c.p+'%・'+c.cost+'秒<small>'+esc(c.hint)+(c.allowed?'':'／条件不足')+'</small>',!c.allowed)).join('')+'</section>').join('')+'</div>':'';
+  const eventPanel=s.events?'<div class="choice-events">'+Core.eventOptions(s).map(e=>'<section class="choice-event"><h3>'+esc(e.title)+'</h3><p>'+esc(e.text)+'</p>'+e.choices.map(c=>button(c.action,esc(c.label)+' '+c.p+'%・'+c.cost+'秒<small>'+esc(c.hint)+(c.allowed?'':'／'+esc(c.reason||'条件不足'))+'</small>',!c.allowed)).join('')+eventDetails(s,e.choices)+'</section>').join('')+'</div>':'';
   const intel=s.events?'<p class="choice-intel">取得情報：'+intelText(s.events.flags)+'</p>'+(s.events.inherited?.length?'<p class="choice-intel">持込情報・鍵：'+intelText(s.events.inherited.filter(f=>s.events.flags.includes(f)))+'</p>':'')+(s.events.flags.includes('dossier')?'<p class="choice-note">'+(s.events.inherited?.includes('dossier')?'最深層の秘蔵品の間を探索できます。':'目録は生還後、次回の探索から使用可能。')+'</p>':''):'';
   const routePanel=s.events?'<div class="choice-routes">'+[['escape-exit','非常出口','警戒75以上で封鎖（解除済みを除く）'],['escape-secret','隠し通路','短時間で帰還']].map(([a,n,h],i)=>{if(!s.events.flags.includes(i===0?'exit':'secret'))return '';const p=Core.preview(s,a);return button(a,n+' '+p.p+'%・'+p.cost+'秒<small>'+h+'</small>',!p.allowed)}).join('')+'</div>':'';
-  const rivals=s.npcs?'<div class="choice-npcs">'+Core.npcOptions(s).map(n=>'<section class="choice-event"><h3>探索者 '+n.id+' ／ '+esc(n.role)+(n.dead?'（倒れている）':'')+'</h3><p>体力 '+n.hp+'% ・ 所持財宝 '+n.count+'点'+(n.dead?'':' ・ '+(n.offer==='exit'?'非常出口情報':'金庫の鍵')+'を所持')+'</p>'+n.choices.map(c=>{const title=c.kind==='recover'?'残された財宝を回収':c.kind==='trade'?'財宝と情報を交換':c.kind==='ally'?'協力を依頼':'敵対する';const desc=c.kind==='recover'?'残っている財宝のみ／重量増加':c.kind==='attack'?'勝利で財宝・情報を回収／負傷・警戒上昇':(c.kind==='trade'?'情報入手':'次の戦闘＋12pt（NPC撤退で消失）')+'／代価：'+(c.paymentName||'交換財宝なし');return button(c.action,title+' '+c.p+'%・'+c.cost+'秒<small>'+esc(desc)+'</small>',!c.allowed)}).join('')+'</section>').join('')+(s.npcs.ally?'<p>探索者'+s.npcs.ally+'の協力：次の戦闘＋12pt</p>':'')+'</div>':'';
+  const rivals=s.npcs?'<div class="choice-npcs">'+Core.npcOptions(s).map(n=>'<section class="choice-event"><h3>探索者 '+n.id+' ／ '+esc(n.role)+(n.dead?'（倒れている）':'')+'</h3><p>体力 '+n.hp+'% ・ 所持財宝 '+n.count+'点'+(n.dead?'':' ・ '+(n.offer==='exit'?'非常出口情報':'金庫の鍵')+'を所持')+'</p>'+(!n.dead&&s.npcs.v===2?'<p>'+esc(npcBehavior[n.role]||'')+'</p>':'')+n.choices.map(c=>{const title=c.kind==='recover'?'残された財宝を回収':c.kind==='trade'?'財宝と情報を交換':c.kind==='ally'?'協力を依頼':'敵対する';const desc=c.kind==='recover'?'現場に残る財宝のみ／重量増加':c.kind==='attack'?'勝利で財宝・情報を回収／警戒＋20・疲労＋15／失敗時体力−'+Core.damage(s,25)+'〜'+Core.damage(s,40):(c.kind==='trade'?'情報入手':'次の戦闘＋12pt（NPC撤退で消失）')+'／成功時の代価：'+(c.paymentName?c.paymentName+'（基準評価 '+c.paymentValue.toLocaleString()+'G）':'交換財宝なし')+(c.kind==='ally'?'／失敗時は財宝を消費せず警戒＋8':'');return button(c.action,title+' '+c.p+'%・'+c.cost+'秒<small>'+esc(desc)+(c.allowed?'':'／'+esc(c.reason||'条件不足'))+'</small>',!c.allowed)}).join('')+'</section>').join('')+(s.npcs.ally?'<p>探索者'+s.npcs.ally+'の協力：次の戦闘＋12pt</p>':'')+'</div>':'';
   const tools=Core.toolOptions(s),toolPanel=tools.map(t=>'<section class="choice-event"><h3>'+esc(t.name)+'</h3><p>'+esc(t.text)+'</p>'+button(t.action,esc(t.title)+' '+t.p+'%・'+t.cost+'秒')+'</section>').join('');
   const events=Core.eventOptions(s),npcEvents=s.npcs?Core.npcOptions(s):[];
   const availableEvents=events.filter(e=>e.choices.some(c=>c.allowed)),availableNpcs=npcEvents.filter(n=>n.choices.some(c=>c.allowed));

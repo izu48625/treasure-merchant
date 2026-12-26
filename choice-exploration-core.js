@@ -377,12 +377,23 @@ function eventEligible(s,e){
 function eventPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='event'||!s.events)return null;
  const e=EVENTS.find(x=>x.id===parts[1])||SPECIAL_EVENTS.find(x=>x.id===parts[1]),c=e?.choices.find(x=>x.id===parts[2]);if(!c)return null;
- const allowed=eventEligible(s,e)&&(canAcquire(s)||![c.win,c.partial,c.fail].some(x=>x?.reward>0))&&(!c.tool||toolIds(s.gear).includes(c.tool))&&s.remaining>=c.cost&&(!c.require||c.require.every(f=>s.events.flags.includes(f)))&&(!c.forbid||!c.forbid.some(f=>s.events.flags.includes(f)))&&(!c.forbidInherited||!c.forbidInherited.some(f=>s.events.inherited?.includes(f)));
+ const missing=(c.require||[]).filter(f=>!s.events.flags.includes(f)),duplicate=(c.forbid||[]).some(f=>s.events.flags.includes(f))||(c.forbidInherited||[]).some(f=>s.events.inherited?.includes(f)),rewarding=[c.win,c.partial,c.fail].some(x=>x?.reward>0);
+ const reason=!eventEligible(s,e)?'現在は発生条件外':c.tool&&!toolIds(s.gear).includes(c.tool)?'専用道具が必要':s.remaining<c.cost?'時間不足':missing.length?'必要な情報・鍵がありません':duplicate?'取得済み・持込済みの目録は重複不可':rewarding&&!canAcquire(s)?'積載限界または回収上限':'';
+ const allowed=!reason;
  const modifiers=c.base===100?{}:{装備:s.gear[c.stat]||0,警戒:-Math.floor(s.alert*.12),疲労:-Math.floor(s.fatigue*.1),知識:c.bonusFlag&&s.events.flags.includes(c.bonusFlag)?15:0};
  const p=c.base===100?100:clamp(c.base+Object.values(modifiers).reduce((a,b)=>a+b,0),5,98);
- return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c};
+ return {action,allowed,cost:c.cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers,emergency:false,event:e,choice:c,reason};
 }
-function eventOptions(s){return [...SPECIAL_EVENTS,...EVENTS].filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...eventPreview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
+function eventOptions(s){return [...SPECIAL_EVENTS,...EVENTS].filter(e=>eventEligible(s,e)).map(e=>({id:e.id,title:e.title,text:e.text,choices:e.choices.filter(c=>!c.tool||toolIds(s.gear).includes(c.tool)).map(c=>({...preview(s,'event:'+e.id+':'+c.id),label:c.label,hint:c.hint}))}))}
+// Read-only outcome comparison. Never inspect selected / hidden item or advance RNG.
+function eventOutcomeDetails(s,p){
+ if(!p?.choice)return [];
+ const c=p.choice,rows=[['成功以上',p.odds[0]+p.odds[1],c.win],['部分成功',p.odds[2],c.partial||c.win],['失敗',p.odds[3]+p.odds[4],c.fail]];
+ return rows.filter(([,rate])=>rate>0).map(([label,rate,effect])=>{
+  const e=effect||{},table=EVENT_TABLES[e.table]||DEPTH[depth(s)].weights,band=table.findIndex(x=>x>0);
+  return {label,rate,reward:e.reward||0,minBand:CFG.bands[band],flags:(e.flags||[]).filter(f=>!s.events.flags.includes(f)),known:(e.flags||[]).filter(f=>s.events.flags.includes(f)),consume:e.consume||[],hp:clamp(s.hp+(e.hp<0?-damage(s,-e.hp):0)+(e.heal||0),0,100)-s.hp,alert:clamp(s.alert+(e.alert||0),0,100)-s.alert,fatigue:clamp(Math.max(0,s.fatigue+(e.fatigue||0))+3,0,100)-s.fatigue,enemy:!!e.enemy};
+ });
+}
 // NPCs use their own deterministic RNG stream. They act only when game time advances.
 const NPC_ROLES=Object.freeze(['慎重型','財宝型','戦闘型','略奪型']);
 const NPC_ADVANCED_ROLES=Object.freeze([...NPC_ROLES,'熟練型','協力型','ギャンブラー']);
@@ -404,18 +415,25 @@ function npcStart(seed,world,advanced=false){
 }
 function npcHere(s){return (s.npcs?.actors||[]).filter(n=>n.status==='active'&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)])}
 function npcBodies(s){return s.npcs?.v===2?(s.npcs.actors||[]).filter(n=>n.status==='dead'&&n.loot.length>0&&n.depth===depth(s)&&n.room===s.world.positions[depth(s)]):[]}
+// An advanced NPC that must withdraw on the very tick of payment cannot provide even one combat benefit.
+function allyWithdrawsImmediately(s,n,cost){
+ if(s.npcs.v!==2)return false;
+ const endTick=Math.min(15,Math.floor((300-s.remaining+cost)/20)),policy=NPC_POLICY[n.role];
+ return endTick>=2&&endTick>s.npcs.tick&&(n.hp<=policy.hp||n.loot.length+1>=policy.limit||300-endTick*20<=policy.leave);
+}
 function npcPreview(s,action){
  const parts=action.split(':');if(parts.length!==3||parts[0]!=='npc')return null;
  const n=s.npcs?.actors.find(x=>String(x.id)===parts[1]),kind=parts[2];if(!n||!['trade','ally','attack','recover'].includes(kind))return null;
- if(kind==='recover'){if(s.npcs.v!==2)return null;return {action,allowed:npcBodies(s).includes(n)&&!s.enemy&&s.remaining>=10&&(s.cargoBalance===1?canAcquire(s):s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100),cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false}}
- const cost=kind==='attack'?20:10,eligible=npcHere(s).includes(n)&&!n.interacted&&!s.enemy&&s.remaining>=cost;
+ if(kind==='recover'){if(s.npcs.v!==2)return null;const room=npcBodies(s).includes(n),space=s.cargoBalance===1?canAcquire(s):s.loot.length+n.loot.length<=80&&s.nextTid+n.loot.length<=100,reason=!room?'回収できる財宝がありません':s.enemy?'敵に遭遇中':s.remaining<10?'時間不足':!space?'積載限界または回収上限':'';return {action,allowed:!reason,cost:10,p:100,odds:[0,100,0,0,0],modifiers:{},npc:n,kind,emergency:false,reason}}
+ const cost=kind==='attack'?20:10;
  const payment=s.loot.filter(x=>!x.unappraised&&!s.safe.includes(x.tid)).sort((a,b)=>a.value-b.value||a.tid-b.tid)[0];
- const allowed=eligible&&(kind==='trade'?!!payment&&!s.events.flags.includes(n.offer):kind==='ally'?!s.npcs.ally&&!!payment:true);
+ const reason=!npcHere(s).includes(n)||n.interacted?'この探索者とは交渉済み、または不在':s.enemy?'敵に遭遇中':s.remaining<cost?'時間不足':kind==='trade'&&s.events.flags.includes(n.offer)?'この情報・鍵は取得済み':kind==='ally'&&s.npcs.ally?'別の探索者と協力中':kind!=='attack'&&!payment?'未保護・内容判明済みの交換財宝が必要':kind==='ally'&&allyWithdrawsImmediately(s,n,cost)?'この行動中に撤退するため協力不可':'';
+ const allowed=!reason;
  const mods=kind==='attack'?{装備:s.gear.fight,敵体力:Math.floor((100-n.hp)*.25),疲労:-Math.floor(s.fatigue*.2),負傷:-Math.floor((100-s.hp)*.1),性格:n.role==='戦闘型'?-12:0}:kind==='ally'?{性格:n.role==='略奪型'?-20:n.role==='協力型'?12:0,警戒:-Math.floor(s.alert*.1)}:{};
  const p=kind==='trade'?100:clamp((kind==='ally'?82:60)+Object.values(mods).reduce((a,b)=>a+b,0),5,98);
- return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,paymentName:payment?.name,emergency:false};
+ return {action,allowed,cost,p,odds:p===100?[0,100,0,0,0]:distribution(p),modifiers:mods,npc:n,kind,payment:payment?.tid,paymentName:payment?.name,paymentValue:payment?.value,emergency:false,reason};
 }
-function npcOptions(s){return [...npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>npcPreview(s,'npc:'+n.id+':'+a))})),...npcBodies(s).map(n=>({id:n.id,role:n.role,hp:0,count:n.loot.length,dead:true,choices:[npcPreview(s,'npc:'+n.id+':recover')]}))]}
+function npcOptions(s){if(s.status!=='playing')return [];return [...npcHere(s).filter(n=>!n.interacted).map(n=>({id:n.id,role:n.role,hp:n.hp,count:n.loot.length,offer:n.offer,choices:['trade','ally','attack'].map(a=>preview(s,'npc:'+n.id+':'+a))})),...npcBodies(s).map(n=>({id:n.id,role:n.role,hp:0,count:n.loot.length,dead:true,choices:[preview(s,'npc:'+n.id+':recover')]}))]}
 function npcReward(s,n,catalog){
  const temp={seed:s.npcs.seed,world:{depth:n.depth},loot:[],nextTid:1};
  const row=reward(temp,catalog);s.npcs.seed=temp.seed;
@@ -540,7 +558,7 @@ const GEAR_TACTICS=Object.freeze({
 function gearOptions(s){return Object.keys(GEAR_TACTICS).map(a=>preview(s,a)).filter(p=>p?.allowed)}
 function preview(s,action){
  const p=previewRaw(s,action);
- return p&&reviewCargo(s)?{...p,allowed:false}:p;
+ return p&&reviewCargo(s)?{...p,allowed:false,reason:'先にバッグの重量を確認'}:p;
 }
 function previewRaw(s,action){
  if(!s||s.status!=='playing'||typeof action!=='string')return null;
@@ -756,7 +774,7 @@ function discard(source,tid){
  if(reviewCargo(s)){s.cargoReview=s.cargoReview.filter(x=>x!==tid);if(!s.cargoReview.length||weight(s)<=s.gear.capacity)delete s.cargoReview;}
  return s;
 }
-const api=Object.freeze({actionFeedback,estimateTotal,loadoutLimit,reviewCargo,acceptCargo,returnPlan,cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
+const api=Object.freeze({actionFeedback,estimateTotal,loadoutLimit,reviewCargo,acceptCargo,returnPlan,cargoState,canAcquire,armorPenalty,damage,gearOptions,CFG,DEPTH,ENVIRONMENTS,ENV_TRIGGER,environmentStart,environment,FIELD_TOOLS,toolIds,toolUsed,readMapId,toolOptions,mapTier,mapReady,mapRoutes,encounterRisk,ROOM_PROFILES,roomProfile,roomClue,roomItemWeight,SEARCH_MODES,searchOptions,EVENTS,SPECIAL_EVENTS,specialLocations,specialAt,EVENT_FLAGS,CARRY_FLAGS,carryFrom,jackpotLocation,eventStart,eventOptions,eventOutcomeDetails,NPC_ROLES,NPC_ADVANCED_ROLES,NPC_POLICY,npcStart,npcOptions,legacyBand,generateWorld,depth,site,buildGear,buildReplicaGear,buildRole,start,phase,preview,step,protect,discard,weight,value,QUALITY_FACTORS,QUALITY_NAMES,appraisalRoll,treasureName,estimate,displayValue,distribution});
 root.TreasureChoiceCore=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
